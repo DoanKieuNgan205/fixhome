@@ -3,21 +3,19 @@
 import { useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Briefcase, ChevronDown, LogOut, Plus } from "lucide-react"
+import { Briefcase, ChevronDown, Plus } from "lucide-react"
 import { operatorMenu } from "@/lib/operator/menu"
 import { LogoutButton } from "@/components/shared/logout-button"
+
 export function OperatorSidebar() {
   const pathname = usePathname()
 
-  const technicianActive =
-    pathname.startsWith("/operator/technicians") ||
-    pathname.startsWith("/operator/technician-approvals") ||
-    pathname.startsWith("/operator/technician-violations")
+  // Trạng thái đóng/mở do người dùng bấm, theo từng mục (key = href của mục cha).
+  // Mục nào chưa bấm thì tự mở khi đang ở một trang con của nó.
+  const [openMap, setOpenMap] = useState<Record<string, boolean>>({})
 
-  const [technicianOpen, setTechnicianOpen] = useState<boolean | null>(null)
-
-  const isTechnicianOpen = technicianOpen ?? technicianActive
-
+  const isChildActive = (href: string) =>
+    pathname === href || pathname.startsWith(href + "/")
 
   return (
     <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col bg-navy text-slate-300 md:flex">
@@ -48,30 +46,31 @@ export function OperatorSidebar() {
 
         {operatorMenu.map((item) => {
 
-          // MENU QUẢN LÝ KTV CÓ MENU CON
+          // MỤC CÓ MENU CON (Quản lý KTV, Chăm sóc KH, ...)
           if ("children" in item && item.children?.length) {
+            const groupActive = item.children.some((c) => isChildActive(c.href))
+            const isOpen = openMap[item.href] ?? groupActive
+
             return (
               <div key={item.href}>
 
                 <button
+                  type="button"
+                  aria-expanded={isOpen}
                   onClick={() =>
-                    setTechnicianOpen(!isTechnicianOpen)
+                    setOpenMap((m) => ({ ...m, [item.href]: !isOpen }))
                   }
                   className={`flex w-full items-center gap-3 rounded-lg border-l-2 px-3 py-2.5 text-left text-[13px] transition ${
-                    technicianActive
+                    groupActive
                       ? "border-cta bg-white/10 text-white"
                       : "border-transparent hover:bg-white/5"
                   }`}
                 >
                   <item.icon
-                    className={`size-4 ${
-                      technicianActive ? "text-cta" : ""
-                    }`}
+                    className={`size-4 ${groupActive ? "text-cta" : ""}`}
                   />
 
-                  <span className="flex-1">
-                    {item.title}
-                  </span>
+                  <span className="flex-1">{item.title}</span>
 
                   {"badge" in item && item.badge && (
                     <span className="rounded-full bg-red-500 px-1.5 text-[10px] font-semibold text-white">
@@ -81,7 +80,7 @@ export function OperatorSidebar() {
 
                   <ChevronDown
                     className={`size-3.5 text-slate-400 transition-transform duration-200 ${
-                      isTechnicianOpen ? "rotate-180" : ""
+                      isOpen ? "rotate-180" : ""
                     }`}
                   />
                 </button>
@@ -89,7 +88,7 @@ export function OperatorSidebar() {
                 {/* DANH SÁCH MENU CON */}
                 <div
                   className={`grid transition-all duration-200 ${
-                    isTechnicianOpen
+                    isOpen
                       ? "grid-rows-[1fr] opacity-100"
                       : "grid-rows-[0fr] opacity-0"
                   }`}
@@ -98,22 +97,26 @@ export function OperatorSidebar() {
                     <div className="ml-5 mt-1 space-y-1 border-l border-white/10 pl-3">
 
                       {item.children.map((child) => {
-                        const childActive =
-                          pathname === child.href ||
-                          (child.href !== "/operator/technicians" &&
-                            pathname.startsWith(child.href + "/"))
+                        const childActive = isChildActive(child.href)
 
                         return (
                           <Link
                             key={child.href}
                             href={child.href}
-                            className={`block rounded-md px-3 py-2 text-xs transition ${
+                            tabIndex={isOpen ? 0 : -1}
+                            className={`flex items-center justify-between gap-2 rounded-md px-3 py-2 text-xs transition ${
                               childActive
                                 ? "bg-cta/15 font-semibold text-orange-400"
                                 : "text-slate-400 hover:bg-white/5 hover:text-white"
                             }`}
                           >
-                            {child.title}
+                            <span className="truncate">{child.title}</span>
+
+                            {"badge" in child && child.badge ? (
+                              <span className="rounded-full bg-white/10 px-1.5 text-[10px] font-semibold text-slate-200">
+                                {String(child.badge)}
+                              </span>
+                            ) : null}
                           </Link>
                         )
                       })}
@@ -126,7 +129,7 @@ export function OperatorSidebar() {
             )
           }
 
-          // CÁC MENU KHÁC
+          // CÁC MỤC KHÁC
           const active =
             item.href === "/operator"
               ? pathname === "/operator"
@@ -146,9 +149,7 @@ export function OperatorSidebar() {
                 className={`size-4 ${active ? "text-cta" : ""}`}
               />
 
-              <span className="flex-1">
-                {item.title}
-              </span>
+              <span className="flex-1">{item.title}</span>
 
               {"badge" in item && item.badge && (
                 <span className="rounded-full bg-red-500 px-1.5 text-[10px] font-semibold text-white">

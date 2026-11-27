@@ -1,27 +1,16 @@
-/*import { Suspense } from "react"
-import { TechnicianManager } from "@/components/admin/technicians/technician-manager"
-import { PageSkeleton } from "@/components/shared/skeletons"
-
-export default function TechniciansPage() {
-  return (
-    <Suspense fallback={<PageSkeleton stats={3} columns={8} label="Đang tải danh sách kỹ thuật viên…" />}>
-      <TechnicianManager />
-    </Suspense>
-  )
-}*/
-
 import { Suspense } from "react"
+import { connection } from "next/server"
 import { TechnicianManager } from "@/components/admin/technicians/technician-manager"
 import { PageSkeleton } from "@/components/shared/skeletons"
-//import { getTechnicians, getTechnicianStats } from "@/lib/api/technicians-read"
 import { getTechnicians, getTechnicianStats, type TechStatus } from "@/lib/api/technicians-read"
-//import type { UiStatus } from "@/lib/admin/customer-utils"
 
 type SP = { page?: string; size?: string; q?: string; tab?: string }
 
 const PAGE_SIZES = [10, 20, 50]
 
-async function TechnicianData({ sp }: { sp: SP }) {
+async function TechnicianData({ searchParams }: { searchParams: Promise<SP> }) {
+  await connection()
+  const sp = await searchParams
   const page = Math.max(1, Number(sp.page) || 1)
   const pageSize = PAGE_SIZES.includes(Number(sp.size)) ? Number(sp.size) : 10
   const status: TechStatus | undefined =
@@ -50,19 +39,10 @@ async function TechnicianData({ sp }: { sp: SP }) {
   }
 }
 
-export default async function TechniciansPage({
-  searchParams,
-}: {
-  searchParams: Promise<SP>
-}) {
-  const sp = await searchParams
+export default function TechniciansPage({ searchParams }: { searchParams: Promise<SP> }) {
   return (
-    // key để hiện skeleton mỗi khi đổi tab / trang / từ khóa
-    <Suspense
-      key={JSON.stringify(sp)}
-      fallback={<PageSkeleton stats={3} columns={8} label="Đang tải danh sách kỹ thuật viên…" />}
-    >
-      <TechnicianData sp={sp} />
+    <Suspense fallback={<PageSkeleton stats={3} columns={8} label="Đang tải danh sách kỹ thuật viên…" />}>
+      <TechnicianData searchParams={searchParams} />
     </Suspense>
   )
 }
