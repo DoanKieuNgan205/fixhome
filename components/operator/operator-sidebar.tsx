@@ -14,8 +14,15 @@ export function OperatorSidebar() {
   // Mục nào chưa bấm thì tự mở khi đang ở một trang con của nó.
   const [openMap, setOpenMap] = useState<Record<string, boolean>>({})
 
-  const isChildActive = (href: string) =>
-    pathname === href || pathname.startsWith(href + "/")
+  /*const isChildActive = (href: string) =>
+    pathname === href || pathname.startsWith(href + "/")*/
+
+  const isChildActive = (href: string, siblings: { href: string }[] = []) => {
+    const match = (h: string) => pathname === h || pathname.startsWith(h + "/")
+    if (!match(href)) return false
+    // không active nếu có mục anh em khớp cụ thể hơn
+    return !siblings.some((s) => s.href.length > href.length && match(s.href))
+  }
 
   return (
     <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col bg-navy text-slate-300 md:flex">
@@ -48,7 +55,7 @@ export function OperatorSidebar() {
 
           // MỤC CÓ MENU CON (Quản lý KTV, Chăm sóc KH, ...)
           if ("children" in item && item.children?.length) {
-            const groupActive = item.children.some((c) => isChildActive(c.href))
+            const groupActive = item.children.some((c) => isChildActive(c.href, item.children))
             const isOpen = openMap[item.href] ?? groupActive
 
             return (
@@ -97,7 +104,7 @@ export function OperatorSidebar() {
                     <div className="ml-5 mt-1 space-y-1 border-l border-white/10 pl-3">
 
                       {item.children.map((child) => {
-                        const childActive = isChildActive(child.href)
+                        const childActive = isChildActive(child.href, item.children)
 
                         return (
                           <Link

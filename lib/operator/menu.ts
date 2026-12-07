@@ -5,7 +5,16 @@ import {
 
 export const operatorMenu = [
   { title: "Tổng quan", href: "/operator", icon: LayoutDashboard },
-  { title: "Tiếp nhận & Đơn hàng", href: "/operator/orders", icon: ClipboardList, hasChildren: true },
+  {
+    title: "Tiếp nhận & Đơn hàng",
+    href: "/operator/orders",
+    icon: ClipboardList,
+    children: [
+      { title: "Tất cả đơn hàng", href: "/operator/orders" },
+      { title: "Tạo yêu cầu sửa chữa", href: "/operator/orders/create" },
+      { title: "Đơn hủy & đổi lịch", href: "/operator/orders/cancelled" },
+    ],
+  },
   { title: "Điều phối KTV", href: "/operator/dispatch", icon: MapPin, badge: 4, hasChildren: true },
   {
     title: "Quản lý KTV",

@@ -1,0 +1,94 @@
+// components/operator/orders/order-ui.tsx
+import type { ReactNode } from "react";
+import {
+  CANCEL_SOURCE_LABEL,
+  PAY_LABEL,
+  STATUS_LABEL,
+  type CancelSource,
+  type OrderStatus,
+  type PayState,
+  type RefundState,
+  type Technician,
+} from "@/lib/operator/order-types";
+
+const STATUS_STYLE: Record<OrderStatus, string> = {
+  pending: "bg-violet-50 text-violet-700",
+  running: "bg-amber-50 text-amber-700",
+  done: "bg-emerald-50 text-emerald-700",
+};
+
+export function StatusPill({ status }: { status: OrderStatus }) {
+  return (
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${STATUS_STYLE[status]}`}>
+      <span className="size-1.5 rounded-full bg-current" />
+      {STATUS_LABEL[status]}
+    </span>
+  );
+}
+
+export function PayTag({ pay }: { pay: PayState }) {
+  return (
+    <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] text-slate-600">
+      {PAY_LABEL[pay]}
+    </span>
+  );
+}
+
+const SOURCE_STYLE: Record<CancelSource, string> = {
+  customer: "bg-indigo-50 text-indigo-700",
+  ktv: "bg-amber-50 text-amber-700",
+  system: "bg-red-50 text-red-600",
+};
+
+export function SourceChip({ source }: { source: CancelSource }) {
+  return (
+    <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${SOURCE_STYLE[source]}`}>
+      {CANCEL_SOURCE_LABEL[source]}
+    </span>
+  );
+}
+
+const REFUND_TEXT: Record<RefundState, string> = {
+  none: "",
+  pending: "Chờ hoàn tiền",
+  approved: "Đã hoàn tiền",
+  denied: "Đã từ chối hoàn",
+};
+
+export function RefundNote({ refund }: { refund: RefundState }) {
+  if (refund === "none") return null;
+  return (
+    <span className={`mt-1 block text-[11px] ${refund === "pending" ? "font-semibold text-amber-700" : "text-slate-500"}`}>
+      {REFUND_TEXT[refund]}
+    </span>
+  );
+}
+
+export function TechCell({ tech }: { tech: Technician | null }) {
+  if (!tech) return <span className="text-xs text-slate-400">Chưa phân công</span>;
+  return (
+    <div className="flex items-center gap-2">
+      <span className="grid size-7 shrink-0 place-items-center rounded-full bg-blue-50 text-[10px] font-bold text-blue-700">
+        {tech.initials}
+      </span>
+      <div className="leading-tight">
+        <div className="text-[13px] font-semibold text-slate-900">{tech.name}</div>
+        <div className="text-[11px] text-slate-500">Sẵn sàng</div>
+      </div>
+    </div>
+  );
+}
+
+/** Cặp nhãn / giá trị dùng trong thẻ chi tiết. */
+export function Field({ label, children, className = "" }: { label: string; children: ReactNode; className?: string }) {
+  return (
+    <div className={className}>
+      <dt className="mb-0.5 text-[11px] text-slate-500">{label}</dt>
+      <dd className="text-[13px] font-semibold text-slate-900">{children}</dd>
+    </div>
+  );
+}
+
+export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <section className={`rounded-xl border border-slate-200 bg-white ${className}`}>{children}</section>;
+}
