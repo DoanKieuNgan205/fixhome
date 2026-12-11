@@ -6,7 +6,8 @@ type Params = Promise<{ code: string }>;
 
 async function Detail({ params }: { params: Params }) {
   const { code } = await params;
-  return <OrderDetail code={decodeURIComponent(code)} />;
+  // Giá trị trên URL chính là {id} dùng cho API GET /operator/repair-orders/{id}
+  return <OrderDetail id={decodeURIComponent(code)} />;
 }
 
 export default function OrderDetailPage({ params }: { params: Params }) {

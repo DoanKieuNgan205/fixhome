@@ -15,13 +15,38 @@ const STATUS_STYLE: Record<OrderStatus, string> = {
   pending: "bg-violet-50 text-violet-700",
   running: "bg-amber-50 text-amber-700",
   done: "bg-emerald-50 text-emerald-700",
+  cancelled: "bg-slate-100 text-slate-600",
 };
 
-export function StatusPill({ status }: { status: OrderStatus }) {
+/** Mã backend: đã hết thời gian tìm thợ, nhóm "pending" không phản ánh đúng. */
+export const NO_TECH_RAW = "NO_TECHNICIAN_FOUND";
+export const isNoTechnician = (raw?: string | null) => (raw ?? "").toUpperCase() === NO_TECH_RAW;
+
+/** Chỉ đơn ở trạng thái này mới còn mời được thợ thủ công (backend từ chối các trạng thái khác). */
+export const MANUAL_ASSIGN_RAW = "WAITING_MANUAL_ASSIGNMENT";
+export const canManualAssign = (raw?: string | null) => (raw ?? "").toUpperCase() === MANUAL_ASSIGN_RAW;
+
+/** Các mã backend thuộc nhóm "pending" (đã thấy trong lịch sử đơn). Mã nào chưa có sẽ dùng nhãn chung. */
+const PENDING_RAW_LABEL: Record<string, string> = {
+  SEARCHING: "Đang tìm thợ",
+  WAITING_QUOTES: "Chờ báo giá",
+  WAITING_MANUAL_ASSIGNMENT: "Chờ phân công",
+};
+
+/**
+ * Truyền thêm `raw` (order.statusRaw) để phân biệt đơn "Không tìm được thợ"
+ * với đơn "Chờ phân công", vì cả hai đều thuộc nhóm "pending".
+ */
+export function StatusPill({ status, raw }: { status: OrderStatus; raw?: string | null }) {
+  const noTech = isNoTechnician(raw);
+  const style = noTech ? "bg-red-50 text-red-600" : STATUS_STYLE[status];
+  // Nhóm "pending" gồm nhiều mã backend khác nhau: ưu tiên nhãn theo mã gốc nếu biết.
+  const rawLabel = status === "pending" ? PENDING_RAW_LABEL[(raw ?? "").toUpperCase()] : undefined;
+  const label = noTech ? "Không tìm được thợ" : (rawLabel ?? STATUS_LABEL[status]);
   return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${STATUS_STYLE[status]}`}>
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${style}`}>
       <span className="size-1.5 rounded-full bg-current" />
-      {STATUS_LABEL[status]}
+      {label}
     </span>
   );
 }

@@ -44,7 +44,7 @@ export type Area = {
 
 export function statusOf(a: Pick<Area, "enabled" | "ready">): AreaStatus {
   if (!a.enabled) return "off"
-  return a.ready === 0 ? "no_tech" : "on"
+  return "on" // TODO: trả "no_tech" khi backend có số KTV sẵn sàng (a.ready === 0)
 }
 
 export type AreaStats = { total: number; on: number; off: number; noTech: number; missed7d: number }
@@ -69,3 +69,7 @@ export const hm = (iso: string) => {
   const d = new Date(iso)
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`
 }
+
+// TODO: backend chưa có số KTV sẵn sàng nên chưa có cảnh báo.
+// Khi có dữ liệu, trả về: a.enabled && (a.ready === 0 || a.ready < a.autoEnable.alertBelow)
+export const hasWarning = (_a: Area): boolean => false
