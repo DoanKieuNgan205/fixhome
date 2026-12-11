@@ -1,20 +1,22 @@
 "use client"
 
-import { Check, Paperclip, Plus, ShieldCheck, X } from "lucide-react"
-import {
-  PRIORITIES, SYMPTOMS, customerDevices, services, type StepProps,
-} from "@/lib/operator/mock-create-order"
+import { Check, Paperclip, X } from "lucide-react"
+import { PRIORITIES, SYMPTOMS } from "@/lib/operator/mock-create-order"
+import type { OrderDraft } from "@/lib/operator/create-order-payload"
 
-export function StepIssue({ draft, patch, onChangeService }: StepProps & { onChangeService: () => void }) {
-  const service = services.find((s) => s.id === draft.serviceId)
-  const device = customerDevices.find((d) => d.id === draft.deviceId)
+type Props = {
+  draft: OrderDraft
+  patch: (p: Partial<OrderDraft>) => void
+  onChangeService: () => void
+}
 
+export function StepIssue({ draft, patch, onChangeService }: Props) {
   const toggleSymptom = (s: string) =>
     patch({ symptoms: draft.symptoms.includes(s) ? draft.symptoms.filter((x) => x !== s) : [...draft.symptoms, s] })
 
   function addFiles(files: FileList | null) {
     if (!files) return
-    // TODO: tải tệp lên (app/api/media/upload-intents), hiện chỉ lưu tên tệp
+    // TODO: tải tệp lên (app/api/media/upload-intents) để lấy media_ids, hiện chỉ lưu tên tệp
     const names = Array.from(files).map((f) => f.name)
     patch({ attachments: [...draft.attachments, ...names].slice(0, 6) })
   }
@@ -27,66 +29,11 @@ export function StepIssue({ draft, patch, onChangeService }: StepProps & { onCha
           Mô tả sự cố & Tình trạng thiết bị
         </h2>
         <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-body">
-          Dịch vụ đã chọn:
-          <span className="rounded-full bg-cta px-3 py-1 font-semibold text-white">{service?.name ?? "—"}</span>
+          Thiết bị đã chọn:
+          <span className="rounded-full bg-cta px-3 py-1 font-semibold text-white">{draft.deviceTypeName ?? "—"}</span>
+          {draft.categoryName && <span className="text-muted">({draft.categoryName})</span>}
           <button type="button" onClick={onChangeService} className="font-semibold text-cta hover:underline">
-            Thay đổi dịch vụ
-          </button>
-        </div>
-      </div>
-
-      {device?.warrantyUntil && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-orange-50 p-4">
-          <p className="flex items-center gap-2 text-xs font-semibold text-orange-800">
-            <ShieldCheck className="size-4" />
-            Thiết bị còn bảo hành hệ thống đến {device.warrantyUntil} (Đơn {device.warrantyOrder})
-          </p>
-          <button
-            type="button"
-            onClick={() => window.alert("Chuyển thành đơn bảo hành sẽ được nối API sau.")} // TODO
-            className="rounded-lg bg-cta px-3 py-1.5 text-xs font-semibold text-white hover:brightness-95"
-          >
-            Chuyển thành đơn bảo hành
-          </button>
-        </div>
-      )}
-
-      <div>
-        <div className="flex items-center justify-between">
-          <h3 className="text-xs font-semibold text-ink">Thiết bị liên quan (Đồng bộ từ hồ sơ khách hàng):</h3>
-          <span className="text-[11px] text-muted">{customerDevices.length} thiết bị lưu trữ</span>
-        </div>
-        <div className="mt-2 grid gap-3 sm:grid-cols-3">
-          {customerDevices.map((d) => {
-            const active = draft.deviceId === d.id
-            return (
-              <button
-                key={d.id}
-                type="button"
-                onClick={() => patch({ deviceId: d.id })}
-                aria-pressed={active}
-                className={`relative rounded-xl border p-3 text-left ${
-                  active ? "border-cta bg-orange-50/50 ring-1 ring-cta" : "border-line hover:border-slate-300"
-                }`}
-              >
-                {active && (
-                  <span className="absolute right-2 top-2 flex size-5 items-center justify-center rounded-full bg-cta text-white">
-                    <Check className="size-3" />
-                  </span>
-                )}
-                <div className="pr-6 text-[13px] font-bold text-ink">{d.name}</div>
-                <div className="text-[11px] text-muted">{d.spec}</div>
-                <div className="mt-2 rounded-md bg-field px-2 py-1 text-[10px] text-muted">{d.note}</div>
-              </button>
-            )
-          })}
-          <button
-            type="button"
-            onClick={() => window.alert("Thêm thiết bị mới sẽ được nối API sau.")} // TODO
-            className="flex flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-slate-300 p-3 text-xs font-semibold text-cta hover:bg-orange-50/50"
-          >
-            <Plus className="size-4" /> Thêm thiết bị mới
-            <span className="text-[10px] font-normal text-muted">Hãng, Model, Công suất</span>
+            Thay đổi
           </button>
         </div>
       </div>
@@ -158,6 +105,9 @@ export function StepIssue({ draft, patch, onChangeService }: StepProps & { onCha
             <input type="file" multiple accept="image/*,video/mp4" className="hidden" onChange={(e) => addFiles(e.target.files)} />
           </label>
         </div>
+        {draft.attachments.length > 0 && (
+          <p className="mt-1.5 text-[11px] text-amber-600">Tệp đính kèm chưa được tải lên hệ thống, tạm thời chưa gửi kèm đơn.</p>
+        )}
       </div>
 
       <div>

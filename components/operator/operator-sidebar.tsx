@@ -2,20 +2,18 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { Briefcase, ChevronDown, Plus } from "lucide-react"
 import { operatorMenu } from "@/lib/operator/menu"
 import { LogoutButton } from "@/components/shared/logout-button"
 
 export function OperatorSidebar() {
   const pathname = usePathname()
+  const router = useRouter()
 
   // Trạng thái đóng/mở do người dùng bấm, theo từng mục (key = href của mục cha).
   // Mục nào chưa bấm thì tự mở khi đang ở một trang con của nó.
   const [openMap, setOpenMap] = useState<Record<string, boolean>>({})
-
-  /*const isChildActive = (href: string) =>
-    pathname === href || pathname.startsWith(href + "/")*/
 
   const isChildActive = (href: string, siblings: { href: string }[] = []) => {
     const match = (h: string) => pathname === h || pathname.startsWith(h + "/")
@@ -42,7 +40,12 @@ export function OperatorSidebar() {
       <div className="px-4">
         <Link
           href="/operator/orders/create"
-          className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-cta text-sm font-semibold text-white ...giữ nguyên..."
+          onClick={(e) => {
+            e.preventDefault()
+            // `new` đổi mỗi lần bấm, nên page.tsx dùng làm key để wizard mount lại với state trống
+            router.push(`/operator/orders/create?new=${Date.now()}`)
+          }}
+          className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-cta text-sm font-semibold text-white transition hover:opacity-90"
         >
           <Plus className="size-4" /> Tạo đơn hộ khách
         </Link>

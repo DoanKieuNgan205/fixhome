@@ -1,161 +1,173 @@
 // components/operator/orders/order-list.tsx
 "use client";
-import Link from "next/link"
-import { ArrowUpDown, Download, Plus, RefreshCw, RotateCcw } from "lucide-react";
+
+import { Download, Plus, RefreshCw, RotateCcw, UserSearch } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useReducer, useState } from "react";
-import { EMPTY_FILTER, countToday, listOrders, getTech, type OrderFilter, type OrderSort } from "@/lib/operator/order-read";
+import { useState } from "react";
 import { downloadCsv, ordersToCsv } from "@/lib/operator/order-export";
-import { DAY_LABEL, formatVnd } from "@/lib/operator/order-types";
+import { listOrders } from "@/lib/operator/order-read";
+import { EMPTY_FILTER, scheduleLabel, techLabel, type OrderFilter } from "@/lib/operator/order-types";
+import { useAsync } from "@/components/operator/shared/use-async";
 import { Pagination } from "@/components/operator/shared/pagination";
 import { useToast } from "@/components/operator/shared/use-toast";
-//import { CreateOrderForm } from "./create-order-form";
 import { OrderFilters } from "./order-filters";
-import { Card, PayTag, StatusPill, TechCell } from "./order-ui";
+import { Card, StatusPill } from "./order-ui";
 
 const SIZES = [10, 20, 50];
+const COLS = 8;
 const th = "whitespace-nowrap bg-slate-50 px-3 py-2.5 text-left text-[11px] font-semibold text-slate-500";
 
 export function OrderList() {
   const router = useRouter();
   const { show, node } = useToast();
-  const [, refresh] = useReducer((n: number) => n + 1, 0);
 
   const [filter, setFilter] = useState<OrderFilter>(EMPTY_FILTER);
-  const [sort, setSort] = useState<OrderSort | null>(null);
   const [page, setPage] = useState(1);
-  const [size, setSize] = useState(10);
-  //const [creating, setCreating] = useState(false);
+  const [size, setSize] = useState(20);
 
-  const rows = listOrders(filter, sort);
-  const pages = Math.max(1, Math.ceil(rows.length / size));
-  const cur = Math.min(page, pages);
-  const start = (cur - 1) * size;
-  const visible = rows.slice(start, start + size);
-  const filtering = filter.q || filter.area !== "all" || filter.status !== "all" || filter.day !== "all";
+  const filterKey = JSON.stringify(filter);
+  const { data, error, loading, reload } = useAsync(
+    (signal) => listOrders({ page, size, filter }, signal),
+    [page, size, filterKey],
+  );
+  const rows = data?.items ?? [];
+  const total = data?.total ?? 0;
+  const pages = data?.totalPages ?? 1;
+  const start = (page - 1) * size;
+  const hasFilter = Object.values(filter).some(Boolean);
 
-  const toggleSort = (key: OrderSort["key"]) =>
-    setSort((s) => (s?.key === key ? { key, dir: s.dir === 1 ? -1 : 1 } : { key, dir: 1 }));
+  const apply = (f: OrderFilter) => {
+    setFilter(f);
+    setPage(1);
+  };
 
   const exportCsv = () => {
-    downloadCsv(`don-hang-${new Date().toISOString().slice(0, 10)}.csv`, ordersToCsv(rows));
-    show(`Đã xuất ${rows.length} đơn ra file CSV`);
+    downloadCsv(`don-hang-trang-${page}.csv`, ordersToCsv(rows));
+    show(`Đã xuất ${rows.length} đơn của trang này ra file CSV`);
   };
 
   return (
     <div className="grid content-start gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-[22px] font-bold text-slate-900">Tất cả đơn hàng</h1>
-        <Link
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/operator/orders/manual-assignment"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2 text-[13px] font-semibold hover:bg-slate-50"
+          >
+            <UserSearch className="size-4" /> Đơn chờ tìm thợ thủ công
+          </Link>
+          <Link
             href="/operator/orders/create"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-cta px-4 py-2 text-[13px] font-semibold text-white hover:opacity-90"
-            >
+            className="inline-flex items-center gap-1.5 rounded-lg bg-orange-500 px-4 py-2 text-[13px] font-semibold text-white hover:bg-orange-600"
+          >
             <Plus className="size-4" /> Tạo đơn hộ khách
-            </Link>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-semibold">
-          <span className="size-1.5 rounded-full bg-red-500" />
-          {countToday()} đơn hôm nay
-        </span>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            aria-label="Tải lại"
-            onClick={() => { refresh(); show("Đã tải lại danh sách"); }}
-            className="grid size-9 place-items-center rounded-lg border border-slate-200 bg-white hover:bg-slate-50"
-          >
-            <RefreshCw className="size-4" />
-          </button>
-          <button
-            type="button"
-            onClick={exportCsv}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-[13px] font-semibold text-white hover:bg-slate-800"
-          >
-            <Download className="size-4" /> Xuất Excel
-          </button>
+          </Link>
         </div>
       </div>
 
       <Card>
-        <OrderFilters key={JSON.stringify(filter)} value={filter} onApply={(f) => { setFilter(f); setPage(1); }} />
+        <OrderFilters key={filterKey} value={filter} onApply={apply} />
+        <div className="flex flex-wrap items-center gap-2 px-3.5 pb-3">
+          <button
+            type="button"
+            aria-label="Tải lại"
+            onClick={() => { reload(); show("Đã tải lại danh sách"); }}
+            className="grid size-9 place-items-center rounded-lg border border-slate-200 bg-white hover:bg-slate-50"
+          >
+            <RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} />
+          </button>
+          <button
+            type="button"
+            onClick={exportCsv}
+            disabled={rows.length === 0}
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-slate-900 px-4 text-[13px] font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+          >
+            <Download className="size-4" /> Xuất Excel
+          </button>
+        </div>
         <div className="flex items-center gap-2 px-3.5 pb-3 text-[11.5px] text-slate-500">
-          Tìm thấy: <b className="text-slate-800">{rows.length}</b> kết quả
-          {filtering ? (
-            <button
-              type="button"
-              onClick={() => { setFilter(EMPTY_FILTER); setPage(1); }}
-              className="inline-flex items-center gap-1 text-blue-600 hover:underline"
-            >
+          Tìm thấy: <b className="text-slate-800">{total}</b> kết quả
+          {hasFilter && (
+            <button type="button" onClick={() => apply(EMPTY_FILTER)} className="inline-flex items-center gap-1 text-blue-600 hover:underline">
               <RotateCcw className="size-3" /> Đặt lại bộ lọc
             </button>
-          ) : null}
+          )}
         </div>
       </Card>
 
       <Card className="overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[920px] border-collapse text-[13px]">
+          <table className="w-full min-w-[1080px] border-collapse text-[13px]">
             <thead>
               <tr>
-                <th className={th}>
-                  <button type="button" onClick={() => toggleSort("code")} className="inline-flex items-center gap-1">
-                    MÃ ĐƠN <ArrowUpDown className="size-3" />
-                  </button>
-                </th>
-                <th className={th}>
-                  <button type="button" onClick={() => toggleSort("customer")} className="inline-flex items-center gap-1">
-                    KHÁCH HÀNG <ArrowUpDown className="size-3" />
-                  </button>
-                </th>
+                <th className={th}>MÃ ĐƠN</th>
+                <th className={th}>KHÁCH HÀNG</th>
                 <th className={th}>DỊCH VỤ</th>
-                <th className={th}>KTV PHỤ TRÁCH</th>
-                <th className={th}>NGÀY HẸN</th>
+                <th className={th}>ĐỊA CHỈ</th>
+                <th className={th}>KTV</th>
+                <th className={th}>GIỜ HẸN</th>
                 <th className={th}>TRẠNG THÁI</th>
-                <th className={th}>TỔNG TIỀN</th>
-                <th className={th}>THU TIỀN MẶT</th>
+                <th className={th}>TÌM THỢ</th>
               </tr>
             </thead>
             <tbody>
-              {visible.length === 0 && (
+              {loading && rows.length === 0 && (
+                <tr><td colSpan={COLS} className="px-4 py-12 text-center text-slate-500">Đang tải danh sách đơn…</td></tr>
+              )}
+              {error && (
                 <tr>
-                  <td colSpan={8} className="px-4 py-12 text-center text-slate-500">
-                    <b className="mb-1 block text-slate-800">Không có đơn nào khớp</b>
-                    Thử đổi từ khóa hoặc đặt lại bộ lọc.
+                  <td colSpan={COLS} className="px-4 py-12 text-center">
+                    <b className="mb-1 block text-red-600">Không tải được danh sách đơn</b>
+                    <span className="mb-3 block text-slate-500">{error}</span>
+                    <button type="button" onClick={reload} className="rounded-lg border border-slate-200 px-4 py-1.5 text-[13px] font-semibold hover:bg-slate-50">
+                      Thử lại
+                    </button>
                   </td>
                 </tr>
               )}
-              {visible.map((o) => (
-                <tr
-                  key={o.code}
-                  tabIndex={0}
-                  onClick={() => router.push(`/operator/orders/${o.code}`)}
-                  onKeyDown={(e) => e.key === "Enter" && router.push(`/operator/orders/${o.code}`)}
-                  className="cursor-pointer border-t border-slate-100 hover:bg-slate-50"
-                >
-                  <td className="px-3 py-3.5 font-bold">#{o.code}</td>
-                  <td className="px-3 py-3.5">
-                    <div className="font-semibold">{o.customer}</div>
-                    <div className="text-[11px] text-slate-500">{o.phone}</div>
+              {!loading && !error && rows.length === 0 && (
+                <tr>
+                  <td colSpan={COLS} className="px-4 py-12 text-center text-slate-500">
+                    <b className="mb-1 block text-slate-800">Không có đơn nào khớp</b>
+                    Thử đổi từ khóa hoặc bỏ bớt bộ lọc.
                   </td>
-                  <td className="px-3 py-3.5"><span className="line-clamp-2 max-w-[230px]">{o.service}</span></td>
-                  <td className="px-3 py-3.5"><TechCell tech={getTech(o.techId)} /></td>
-                  <td className="whitespace-nowrap px-3 py-3.5">
-                    <b>{o.slot}</b> <span className="text-[11px] text-slate-500">{DAY_LABEL[o.day]}</span>
-                  </td>
-                  <td className="px-3 py-3.5"><StatusPill status={o.status} /></td>
-                  <td className="whitespace-nowrap px-3 py-3.5 font-semibold">{formatVnd(o.price)}</td>
-                  <td className="px-3 py-3.5"><PayTag pay={o.pay} /></td>
                 </tr>
-              ))}
+              )}
+              {rows.map((o) => {
+                const tech = techLabel(o);
+                return (
+                  <tr
+                    key={o.id}
+                    tabIndex={0}
+                    onClick={() => router.push(`/operator/orders/${o.id}`)}
+                    onKeyDown={(e) => e.key === "Enter" && router.push(`/operator/orders/${o.id}`)}
+                    className="cursor-pointer border-t border-slate-100 hover:bg-slate-50"
+                  >
+                    <td className="px-3 py-3.5 font-bold">#{o.code}</td>
+                    <td className="px-3 py-3.5">
+                      <div className="font-semibold">{o.customer}</div>
+                      <div className="text-[11px] text-slate-500">{o.phone}</div>
+                    </td>
+                    <td className="px-3 py-3.5"><span className="line-clamp-2 max-w-[160px]">{o.service}</span></td>
+                    <td className="px-3 py-3.5"><span className="line-clamp-2 max-w-[240px]">{o.address}</span></td>
+                    <td className="px-3 py-3.5">
+                      {tech ? <span className="font-semibold">{tech}</span> : <span className="text-xs text-slate-400">Chưa phân công</span>}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3.5">{scheduleLabel(o)}</td>
+                    <td className="px-3 py-3.5"><StatusPill status={o.status} raw={o.statusRaw} /></td>
+                    <td className="px-3 py-3.5 text-xs text-slate-600">{o.matchingStatus ?? "—"}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-3.5 py-3 text-[11.5px] text-slate-500">
           <span className="flex items-center gap-2">
-            Hiển thị {rows.length ? start + 1 : 0} - {Math.min(start + size, rows.length)} trên tổng số {rows.length} đơn
+            Hiển thị {rows.length ? start + 1 : 0} - {start + rows.length} trên tổng số {total} đơn
             <label className="flex items-center gap-1.5">
               Số dòng / trang:
               <select
@@ -167,10 +179,9 @@ export function OrderList() {
               </select>
             </label>
           </span>
-          <Pagination page={cur} pages={pages} onChange={setPage} />
+          <Pagination page={page} pages={pages} onChange={setPage} />
         </div>
       </Card>
-
       {node}
     </div>
   );

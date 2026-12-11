@@ -1,70 +1,118 @@
-// lib/admin/areas-read.ts
-// Lớp đọc dữ liệu khu vực hoạt động. Hiện dùng dữ liệu mẫu.
-// TODO: khi có API, thay thân hàm bằng backendGet("/admin/service-areas", ...) và map sang Area.
-import { AREAS, MISSED_ROWS } from "./mock-areas"
+import "server-only"
+// Lớp đọc dữ liệu khu vực hoạt động, gọi API /admin/operating-areas.
+import { MISSED_ROWS } from "./mock-areas"
+import type { Area, AreaFilterStatus, AreaList, AreaStats, MissedData, MissedRange } from "./area-types"
+import { getProvinces } from "@/lib/api/administrative-read"
 import {
-  statusOf, type Area, type AreaFilterStatus, type AreaList, type AreaStats, type MissedData, type MissedRange,
-} from "./area-types"
+  fetchArea, fetchAreaPage, WARD_CODE, AreaApiError,
+  type RawArea, type RawAreaPage,
+} from "./operating-areas-api"
 
 export type AreaQuery = {
   q?: string
   city?: string
   status?: AreaFilterStatus
-  warn?: boolean // chỉ hiện khu vực có cảnh báo
+  warn?: boolean
   page: number
   pageSize: number
 }
 
-const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
-export const hasWarning = (a: Area) => a.enabled && (a.ready === 0 || a.ready < a.autoEnable.alertBelow)
+// TODO: backend chưa có số KTV sẵn sàng nên chưa có cảnh báo
+// export const hasWarning = (_a: Area) => false
 
-export function filterAreas(query: Omit<AreaQuery, "page" | "pageSize">): Area[] {
-  const q = query.q ? norm(query.q) : ""
-  return AREAS.filter((a) => {
-    if (query.city && a.city !== query.city) return false
-    if (query.status === "scheduled") {
-      if (a.enabled || !a.reenableAt) return false
-    } else if (query.status && statusOf(a) !== query.status) return false
-    if (query.warn && !hasWarning(a)) return false
-    if (q && !norm(`${a.name} ${a.city} ${a.code}`).includes(q)) return false
-    return true
-  })
-}
-
-/** Các thành phố đang có khu vực (dùng cho bộ lọc). */
-export function listCities(): string[] {
-  return Array.from(new Set(AREAS.map((a) => a.city))).sort((a, b) => a.localeCompare(b, "vi"))
-}
-
-export function getStats(): AreaStats {
-  const s: AreaStats = { total: AREAS.length, on: 0, off: 0, noTech: 0, missed7d: MISSED_ROWS.reduce((n, r) => n + r.tries, 0) }
-  for (const a of AREAS) {
-    const st = statusOf(a)
-    if (st === "on") s.on++
-    else if (st === "off") s.off++
-    else s.noTech++
+export function toArea(r: RawArea): Area {
+  const n = Number(r.ward_code) || 0
+  return {
+    code: r.ward_code,
+    name: r.full_name || r.name,
+    city: r.province_name,
+    provinceCode: r.province_code,
+    wardCode: r.ward_code,
+    wards: 1,
+    // Backend chưa cung cấp các số liệu dưới đây
+    registered: 0, ready: 0, waiting: 0, orders30d: 0, views7d: 0,
+    enabled: r.is_active,
+    offMessage: "",
+    collectPhone: false,
+    autoEnable: { enabled: false, minTech: 3, hours: 24, alertBelow: 2 },
+    areaKm2: 0,
+    pos: { x: 10 + ((n * 13) % 80), y: 10 + ((n * 17) % 80) },
+    techs: [],
+    customers: [],
   }
-  return s
+}
+
+const EMPTY: RawAreaPage = { content: [], page: 1, page_size: 10, total_elements: 0, total_pages: 0, first: true, last: true }
+
+type Filter = Omit<AreaQuery, "page" | "pageSize">
+
+async function fetchFiltered(f: Filter, page: number, pageSize: number): Promise<RawAreaPage> {
+  // Backend chưa có dữ liệu cho các bộ lọc này
+  if (f.status === "no_tech" || f.status === "scheduled" || f.warn) return EMPTY
+
+  const qs = new URLSearchParams({ page: String(page), page_size: String(Math.min(100, Math.max(1, pageSize))) })
+  if (f.q?.trim()) qs.set("keyword", f.q.trim())
+  if (f.status === "on") qs.set("is_active", "true")
+  if (f.status === "off") qs.set("is_active", "false")
+  if (f.city) {
+    // UI lọc theo tên tỉnh, backend lọc theo mã tỉnh
+    const provinces = await getProvinces().catch(() => [])
+    const code = provinces.find((p) => p.name === f.city)?.code
+    if (!code) return EMPTY
+    qs.set("province_code", code)
+  }
+  return fetchAreaPage(qs)
+}
+
+async function countActive(isActive: boolean): Promise<number> {
+  const qs = new URLSearchParams({ page: "1", page_size: "1", is_active: String(isActive) })
+  return (await fetchAreaPage(qs)).total_elements
 }
 
 export async function getAreas(query: AreaQuery): Promise<AreaList> {
-  const all = filterAreas(query)
-  const start = (query.page - 1) * query.pageSize
+  const [pageData, on, off] = await Promise.all([
+    fetchFiltered(query, query.page, query.pageSize),
+    countActive(true),
+    countActive(false),
+  ])
+  const stats: AreaStats = {
+    total: on + off,
+    on,
+    off,
+    noTech: 0, // TODO: cần số KTV sẵn sàng từ backend
+    missed7d: MISSED_ROWS.reduce((n, r) => n + r.tries, 0), // vẫn là dữ liệu mẫu
+  }
   return {
-    items: all.slice(start, start + query.pageSize),
-    total: all.length,
-    totalPages: Math.max(1, Math.ceil(all.length / query.pageSize)),
-    stats: getStats(),
-    warningCount: AREAS.filter(hasWarning).length,
+    items: pageData.content.map(toArea),
+    total: pageData.total_elements,
+    totalPages: Math.max(1, pageData.total_pages),
+    stats,
+    warningCount: 0,
   }
 }
 
-export async function getArea(code: string): Promise<Area> {
-  const a = AREAS.find((x) => x.code === code)
-  if (!a) throw new Error("NOT_FOUND")
-  return a
+/** Lấy toàn bộ kết quả theo bộ lọc (dùng cho xuất CSV). */
+export async function getAllAreas(f: Filter): Promise<Area[]> {
+  const out: Area[] = []
+  for (let page = 1; page <= 50; page++) {
+    const d = await fetchFiltered(f, page, 100)
+    out.push(...d.content.map(toArea))
+    if (d.last || d.content.length === 0) break
+  }
+  return out
 }
 
+export async function getArea(code: string): Promise<Area> {
+  if (!WARD_CODE.test(code)) throw new Error("NOT_FOUND")
+  try {
+    return toArea(await fetchArea(code))
+  } catch (e) {
+    if (e instanceof AreaApiError && e.status === 404) throw new Error("NOT_FOUND")
+    throw e
+  }
+}
+
+// "Nhu cầu bị bỏ lỡ": chưa có API, giữ dữ liệu mẫu
 export async function getMissedDemand(range: MissedRange, city?: string, from?: string, to?: string): Promise<MissedData> {
   const days = range === "30" ? 30 : range === "custom" && from && to
     ? Math.max(1, Math.min(90, Math.round((+new Date(to) - +new Date(from)) / 86400000) + 1)) : 7

@@ -12,7 +12,7 @@ import { AreaToggleDialog } from "./area-toggle-dialog"
 import { MissedDemand, type MissedQuery } from "./missed-demand"
 import { dmy, hm, statusOf, type Area, type AreaList, type MissedData } from "@/lib/admin/area-types"
 import type { Province } from "@/lib/api/administrative-read"
-import { hasWarning } from "@/lib/admin/areas-read"
+import { hasWarning } from "@/lib/admin/area-types"
 
 type Query = { q: string; city: string; status: string; warn: boolean; page: number; pageSize: number }
 
