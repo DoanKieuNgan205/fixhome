@@ -60,7 +60,8 @@ export async function proxy(
     }
   } catch (error) {
     if (error instanceof RefreshError) return finish(fail(error.message, error.status))
-    return finish(fail("NETWORK", 502))
+      console.error(`[proxy NETWORK] ${method} ${base}${path}`, error)
+      return finish(fail("NETWORK", 502))
   }
 
   // Lấy lời nhắn + chi tiết thật từ backend để biết chính xác lý do lỗi
@@ -83,7 +84,8 @@ export async function proxy(
   if (res.status === 409) return finish(await failDetail("CONFLICT", 409))
   if (res.status === 400) return finish(await failDetail("VALIDATION", 400))
   if (res.status === 422) return finish(await failDetail("VALIDATION", 422))
-  if (!res.ok) return finish(fail("SERVER", 502))
+  if (!res.ok) return finish(await failDetail("SERVER", 502))
+  //if (!res.ok) return finish(fail("SERVER", 502))
     // Endpoint trả ảnh (vd VietQR PNG): chuyển tiếp nguyên bản nhị phân, không đọc như JSON
   const type = res.headers.get("content-type") ?? ""
   if (type.startsWith("image/")) {
