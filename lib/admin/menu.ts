@@ -30,6 +30,7 @@ export const adminMenu = [
     group: "TÀI CHÍNH",
     items: [
       { title: "Doanh thu & đối soát", href: "/admin/revenue", icon: Banknote },
+      { title: "Rút ví KTV", href: "/admin/withdrawals", icon: Wallet },
       { title: "Công nợ KTV", href: "/admin/debts", icon: Wallet, badge: "28 CẦN NỘP", badgeTone: "red" },
       { title: "Hạn mức & chính sách", href: "/admin/policies", icon: Gauge },
     ],
