@@ -23,11 +23,12 @@ export function CancelOrderDialog({
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
 
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    if (reason.trim().length < MIN_REASON) return setError(`Nhập lý do hủy tối thiểu ${MIN_REASON} ký tự.`);
-    if (cancelOrder(code, source, reason)) onCancelled();
-  };
+  const submit = async (e: FormEvent) => {
+  e.preventDefault();
+  if (reason.trim().length < MIN_REASON) return setError(`Nhập lý do hủy tối thiểu ${MIN_REASON} ký tự.`);
+  if (await cancelOrder(code, source, reason)) onCancelled();
+  else setError("Không hủy được đơn, vui lòng thử lại.");
+};
 
   return (
     <Modal open={open} onClose={onClose} title={`Hủy đơn #${code}`}>

@@ -1,7 +1,9 @@
 // lib/operator/order-actions.ts
 // Các thao tác ghi. Ghi chú và lời mời thợ gọi API thật qua route nội bộ /api/operator/repair-orders.
 // Xử lý hoàn tiền đơn đã hủy chưa có API nên vẫn là dữ liệu mẫu.
-import { CANCELLED } from "./order-read";
+import { CANCELLED, getOrder } from "./order-read";
+import type { CancelSource } from "./order-types";
+import { CANCEL_SOURCE_LABEL } from "./order-types";
 
 const BASE = "/api/operator/repair-orders";
 const enc = encodeURIComponent;
@@ -50,5 +52,28 @@ export function resolveRefund(code: string, decision: "approved" | "denied", rea
   if (!c || c.refund !== "pending") return false;
   c.refund = decision;
   c.resolution = reason.trim();
+  return true;
+}
+
+/** Hủy đơn (tạm): chưa có API hủy, nên chỉ ghi vào danh sách đơn đã hủy dạng dữ liệu mẫu. */
+export async function cancelOrder(id: string, source: CancelSource, reason: string): Promise<boolean> {
+  const o = await getOrder(id).catch(() => null);
+  if (!o || CANCELLED.some((c) => c.code === o.code)) return false;
+  const now = new Date();
+  const hhmm = now.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+  const ddmm = `${String(now.getDate()).padStart(2, "0")}/${String(now.getMonth() + 1).padStart(2, "0")}`;
+  CANCELLED.unshift({
+    code: o.code,
+    customer: o.customer,
+    phone: o.phone,
+    service: o.service,
+    category: CANCEL_SOURCE_LABEL[source],
+    address: o.address,
+    source,
+    cancelledAt: `${hhmm} ${ddmm}`,
+    techName: o.techName,
+    reason: reason.trim(),
+    refund: "none",
+  });
   return true;
 }
