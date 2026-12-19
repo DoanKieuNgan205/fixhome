@@ -11,7 +11,7 @@ export const adminMenu = [
   {
     group: "VẬN HÀNH",
     items: [
-      { title: "Quản lý đơn hàng", href: "/admin/orders", icon: ClipboardList, badge: "38", badgeTone: "orange" },
+      { title: "Quản lý đơn hàng", href: "/admin/orders", icon: ClipboardList },
       { title: "Danh mục dịch vụ", href: "/admin/services", icon: Tags },
       { title: "Khu vực hoạt động", href: "/admin/areas", icon: Map },
       { title: "Quy tắc phân công tự động", href: "/admin/dispatch-rules", icon: Workflow },
@@ -21,7 +21,7 @@ export const adminMenu = [
     group: "NGƯỜI DÙNG",
     items: [
       { title: "Khách hàng", href: "/admin/customers", icon: Users },
-      { title: "Kỹ thuật viên", href: "/admin/technicians", icon: Wrench, badge: "5", badgeTone: "amber" },
+      { title: "Kỹ thuật viên", href: "/admin/technicians", icon: Wrench },
       { title: "Nhân viên vận hành", href: "/admin/operators", icon: Headset },
       { title: "Phân quyền", href: "/admin/roles", icon: ShieldCheck },
     ],
@@ -31,7 +31,7 @@ export const adminMenu = [
     items: [
       { title: "Doanh thu & đối soát", href: "/admin/revenue", icon: Banknote },
       { title: "Rút ví KTV", href: "/admin/withdrawals", icon: Wallet },
-      { title: "Công nợ KTV", href: "/admin/debts", icon: Wallet, badge: "28 CẦN NỘP", badgeTone: "red" },
+      { title: "Công nợ KTV", href: "/admin/debts", icon: Wallet },
       { title: "Hạn mức & chính sách", href: "/admin/policies", icon: Gauge },
     ],
   },

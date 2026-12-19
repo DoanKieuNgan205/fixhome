@@ -1,4 +1,4 @@
-"use client"
+/*"use client"
 
 // components/admin/areas/area-add-dialog.tsx
 // Thêm khu vực: chọn tỉnh/thành (GET /provinces) rồi chọn phường/xã (GET /provinces/{code}/wards).
@@ -70,4 +70,4 @@ export function AreaAddDialog({ provinces, onClose, onDone }: { provinces: Provi
       {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
     </Modal>
   )
-}
+}*/

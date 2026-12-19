@@ -1,5 +1,6 @@
 // lib/admin/mock-areas.ts
 // Dữ liệu mẫu khu vực hoạt động. Khi có API, thay bằng dữ liệu từ backend.
+/*
 import type { Area, AreaTech, MissedRow, WaitingCustomer } from "./area-types"
 
 // [mã, tên, thành phố, số phường, KTV đk, sẵn sàng, khách chờ, đơn 30 ngày, bật?, x, y]
@@ -77,7 +78,7 @@ function build(): Area[] {
 
 type G = typeof globalThis & { __AREAS__?: Area[] }
 const g = globalThis as G
-/** Kho dữ liệu trong bộ nhớ (giữ qua các lần hot-reload). */
+/** Kho dữ liệu trong bộ nhớ (giữ qua các lần hot-reload). 
 export const AREAS: Area[] = (g.__AREAS__ ??= build())
 
 export const MISSED_ROWS: MissedRow[] = [
@@ -89,4 +90,4 @@ export const MISSED_ROWS: MissedRow[] = [
   { code: "HN-HDU", name: "Xã Hoài Đức", city: "Hà Nội", tries: 26, leftPhone: 9, notNotified: 8, readyTech: 0 },
   { code: "SGN-Q8", name: "Phường Chánh Hưng", city: "TP. Hồ Chí Minh", tries: 18, leftPhone: 7, notNotified: 5, readyTech: 1 },
   { code: "HN-TT", name: "Xã Thanh Trì", city: "Hà Nội", tries: 10, leftPhone: 3, notNotified: 2, readyTech: 0 },
-]
+]*/

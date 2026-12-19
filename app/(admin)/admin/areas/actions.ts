@@ -1,9 +1,8 @@
 "use server"
 // app/(admin)/admin/areas/actions.ts
 import { revalidatePath } from "next/cache"
-import { getProvinces, getWards, type Province, type Ward } from "@/lib/api/administrative-read"
 import type { AutoEnable } from "@/lib/admin/area-types"
-import { AreaApiError, WARD_CODE, fetchArea, setAreaActive } from "@/lib/admin/operating-areas-api"
+import { AreaApiError, WARD_CODE, setAreaActive } from "@/lib/admin/operating-areas-api"
 
 export type ActionResult = { ok: true; message: string } | { ok: false; error: string }
 
@@ -48,39 +47,4 @@ export async function saveAreaSettings(input: { code: string; offMessage: string
   if (u.minTech < 1 || u.hours < 1 || u.alertBelow < 0) return { ok: false, error: "Giá trị tự động bật không hợp lệ." }
   // TODO: backend chưa có API lưu cấu hình khu vực
   return { ok: false, error: "Backend chưa hỗ trợ lưu cấu hình khu vực." }
-}
-
-/** Tải danh sách tỉnh/thành cho biểu mẫu Thêm khu vực (chỉ gọi khi mở biểu mẫu). */
-export async function loadProvinces(): Promise<{ ok: true; provinces: Province[] } | { ok: false; error: string }> {
-  try {
-    return { ok: true, provinces: await getProvinces() }
-  } catch (e) {
-    const slow = e instanceof Error && e.message === "TIMEOUT"
-    return { ok: false, error: slow ? "Hệ thống danh mục tỉnh/thành phản hồi quá chậm. Vui lòng thử lại sau." : "Không tải được danh mục tỉnh/thành. Vui lòng thử lại." }
-  }
-}
-
-/** Tải danh sách phường/xã của một tỉnh cho biểu mẫu Thêm khu vực. */
-export async function loadWards(provinceCode: string): Promise<{ ok: true; wards: Ward[] } | { ok: false; error: string }> {
-  try {
-    return { ok: true, wards: await getWards(provinceCode) }
-  } catch {
-    return { ok: false, error: "Không tải được danh sách phường/xã. Vui lòng thử lại." }
-  }
-}
-
-export async function createArea(input: { name: string; city: string; provinceCode: string; wardCode: string }): Promise<ActionResult> {
-  if (!input.provinceCode || !input.city) return { ok: false, error: "Vui lòng chọn tỉnh/thành phố." }
-  if (!input.wardCode || !input.name.trim()) return { ok: false, error: "Vui lòng chọn phường/xã." }
-  if (!WARD_CODE.test(input.wardCode)) return { ok: false, error: "Mã phường/xã không hợp lệ." }
-  // Backend không có API tạo khu vực mới, chỉ kiểm tra xem phường này đã có trong danh sách chưa
-  try {
-    const a = await fetchArea(input.wardCode)
-    return { ok: false, error: `${a.full_name || a.name} đã có trong danh sách (đang ${a.is_active ? "bật" : "tắt"}). Hãy bật/tắt ở bảng khu vực.` }
-  } catch (e) {
-    if (e instanceof AreaApiError && e.status === 404) {
-      return { ok: false, error: "Backend chưa hỗ trợ thêm khu vực mới (phường/xã này chưa có trong danh sách khu vực)." }
-    }
-    return { ok: false, error: errMsg(e) }
-  }
 }

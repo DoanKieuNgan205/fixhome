@@ -1,151 +1,154 @@
-import { MapPin, UserCheck } from "lucide-react"
-import { RevenueChart } from "@/components/admin/revenue-chart"
-import { areas, kpis, topTechnicians } from "@/lib/admin/mock-dashboard"
+// app/(admin)/admin/page.tsx  -  Tổng quan hệ thống (chỉ hiển thị dữ liệu backend đang có)
+import { Suspense } from "react"
+import Link from "next/link"
+import { connection } from "next/server"
+import { ArrowRight, Banknote, ClipboardList, Map, Trophy, Users, Wallet, Wrench } from "lucide-react"
+import { initials } from "@/lib/admin/customer-utils"
+import { buildPeriod, getCommissionSummary, getTopTechnicians } from "@/lib/api/revenue-read"
+import { Notice, Progress, RankBadge, dmy, vnd } from "@/components/admin/revenue/revenue-ui"
 
-const avatarTone = {
-  blue: "bg-blue-100 text-blue-600",
-  amber: "bg-amber-100 text-amber-700",
-  rose: "bg-rose-100 text-rose-600",
+const SHORTCUTS = [
+  { title: "Quản lý đơn hàng", desc: "Theo dõi và xử lý đơn", href: "/admin/orders", icon: ClipboardList, tone: "bg-orange-50 text-orange-600" },
+  { title: "Rút ví KTV", desc: "Duyệt yêu cầu rút tiền", href: "/admin/withdrawals", icon: Wallet, tone: "bg-emerald-50 text-emerald-600" },
+  { title: "Công nợ KTV", desc: "Đối soát tiền mặt đã thu", href: "/admin/debts", icon: Banknote, tone: "bg-amber-50 text-amber-600" },
+  { title: "Kỹ thuật viên", desc: "Hồ sơ và trạng thái thợ", href: "/admin/technicians", icon: Wrench, tone: "bg-blue-50 text-blue-600" },
+  { title: "Khách hàng", desc: "Danh sách và tài khoản", href: "/admin/customers", icon: Users, tone: "bg-purple-50 text-purple-600" },
+  { title: "Khu vực hoạt động", desc: "Bật/tắt nhận đơn theo phường", href: "/admin/areas", icon: Map, tone: "bg-rose-50 text-rose-600" },
+]
+
+function Donut({ percent }: { percent: number }) {
+  const r = 42
+  const c = 2 * Math.PI * r
+  const v = Math.max(0, Math.min(100, percent))
+  return (
+    <div className="relative size-32 shrink-0">
+      <svg viewBox="0 0 100 100" className="size-full -rotate-90" role="img" aria-label={`Đã thu ${v.toFixed(0)}%`}>
+        <circle cx="50" cy="50" r={r} fill="none" stroke="rgba(255,255,255,.15)" strokeWidth="10" />
+        <circle cx="50" cy="50" r={r} fill="none" stroke="#34d399" strokeWidth="10" strokeLinecap="round" strokeDasharray={`${(v / 100) * c} ${c}`} />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <span className="text-2xl font-bold text-white">{v.toFixed(0)}%</span>
+        <span className="text-[10px] text-slate-300">đã thu</span>
+      </div>
+    </div>
+  )
 }
 
-function rateStyle(rate: number) {
-  if (rate >= 90) return { text: "text-emerald-600", bar: "bg-emerald-500", online: "text-emerald-600", dot: "bg-emerald-500" }
-  if (rate >= 80) return { text: "text-ink", bar: "bg-amber-400", online: "text-amber-600", dot: "bg-amber-400" }
-  return { text: "text-rose-600", bar: "bg-rose-500", online: "text-rose-600", dot: "bg-rose-500" }
+async function Overview() {
+  await connection()
+  const p = buildPeriod()
+  const [cs, ts] = await Promise.allSettled([getCommissionSummary(p.qs), getTopTechnicians(p.qs)])
+  const c = cs.status === "fulfilled" ? cs.value : null
+  const items = ts.status === "fulfilled" ? ts.value.items : null
+  const max = items ? Math.max(1, ...items.map((t) => t.gross_revenue)) : 1
+  const issued = c ? c.collected_amount + c.outstanding_amount : 0
+  const rate = issued > 0 ? (c!.collected_amount / issued) * 100 : 0
+
+  return (
+    <>
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+        {/* Hoa hồng tháng này */}
+        <section className="flex flex-col justify-between rounded-2xl bg-gradient-to-br from-[#0f2744] to-[#1e3a5f] p-6 text-white shadow-sm">
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">Hoa hồng thu được</span>
+              <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] text-slate-200">{c ? `${dmy(c.from)} – ${dmy(c.to)}` : "Tháng này"}</span>
+            </div>
+            <div className="mt-6 flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <div className="truncate text-4xl font-bold">{c ? vnd(c.collected_amount) : "—"}</div>
+                <div className="mt-2 text-sm text-slate-300">
+                  {c ? (issued > 0 ? `trên tổng ${vnd(issued)} phát sinh trong kỳ` : "Chưa có hoa hồng phát sinh trong kỳ") : "Chưa tải được dữ liệu"}
+                </div>
+              </div>
+              {c && <Donut percent={rate} />}
+            </div>
+          </div>
+          <div className="mt-6 grid grid-cols-2 gap-3 border-t border-white/10 pt-4">
+            <div>
+              <div className="text-[11px] uppercase tracking-wide text-slate-400">Còn phải thu</div>
+              <div className="mt-1 text-lg font-semibold text-orange-300">{c ? vnd(c.outstanding_amount) : "—"}</div>
+            </div>
+            <div>
+              <div className="text-[11px] uppercase tracking-wide text-slate-400">Chưa rõ ngày</div>
+              <div className="mt-1 text-lg font-semibold text-slate-100">{c ? vnd(c.undated_outstanding_amount) : "—"}</div>
+            </div>
+          </div>
+        </section>
+
+        {/* Top thợ */}
+        <section className="rounded-2xl border border-line bg-white p-6 shadow-sm">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="flex items-center gap-2.5 text-sm font-bold text-ink">
+              <span className="flex size-8 items-center justify-center rounded-lg bg-orange-50 text-cta"><Trophy className="size-4" /></span>
+              Top thợ giá trị đơn cao nhất
+            </h3>
+            <Link href="/admin/revenue" className="inline-flex items-center gap-1 text-xs font-semibold text-cta hover:underline">
+              Doanh thu & đối soát <ArrowRight className="size-3.5" />
+            </Link>
+          </div>
+          <div className="mt-5">
+            {items === null && <Notice tone="error">Chưa tải được dữ liệu, vui lòng tải lại trang.</Notice>}
+            {items && items.length === 0 && <Notice>Chưa có đơn hoàn thành trong tháng này.</Notice>}
+            {items && items.length > 0 && (
+              <ul className="space-y-4">
+                {items.map((t, i) => (
+                  <li key={t.technician_id} className="flex items-center gap-3.5">
+                    <RankBadge rank={i + 1} />
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-xs font-bold text-blue-600">{initials(t.full_name)}</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className="truncate text-sm font-semibold text-ink">{t.full_name}</span>
+                        <span className="shrink-0 text-sm font-bold text-ink">{vnd(t.gross_revenue)}</span>
+                      </div>
+                      <div className="mt-1.5"><Progress value={(t.gross_revenue / max) * 100} /></div>
+                      <div className="mt-1 text-[11px] text-muted">{t.completed_orders} đơn hoàn thành · KTV #{t.technician_id}</div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
+      </div>
+    </>
+  )
+}
+
+function Shortcuts() {
+  return (
+    <section>
+      <h3 className="mb-3 text-sm font-bold text-ink">Lối tắt quản trị</h3>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {SHORTCUTS.map((s) => (
+          <Link key={s.href} href={s.href} className="group flex items-center gap-4 rounded-2xl border border-line bg-white p-4 shadow-sm transition hover:border-cta/40 hover:shadow-md">
+            <span className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${s.tone}`}><s.icon className="size-5" /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold text-ink">{s.title}</span>
+              <span className="block truncate text-xs text-muted">{s.desc}</span>
+            </span>
+            <ArrowRight className="size-4 text-muted transition group-hover:translate-x-0.5 group-hover:text-cta" />
+          </Link>
+        ))}
+      </div>
+    </section>
+  )
 }
 
 export default function AdminOverviewPage() {
   return (
-    <>
-      {/* 3 thẻ số liệu */}
-      <div className="grid gap-4 md:grid-cols-3">
-        {kpis.map((k) => (
-          <div key={k.label} className="rounded-xl border border-line bg-white p-4 shadow-sm">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold tracking-wide text-muted">{k.label}</span>
-              {k.badge === "Live" ? (
-                <span className="flex items-center gap-1 rounded bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-600">
-                  <span className="size-1.5 rounded-full bg-emerald-500" /> Live
-                </span>
-              ) : (
-                <span className="rounded bg-field px-2 py-0.5 text-[10px] text-muted">{k.badge}</span>
-              )}
-            </div>
-            <div className="mt-2 flex items-baseline gap-1.5">
-              <span className="text-2xl font-bold text-ink">{k.value}</span>
-              {k.sub && <span className="text-xs text-muted">{k.sub}</span>}
-            </div>
+    <div className="space-y-6">
+      <Suspense
+        fallback={
+          <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+            <div className="h-72 animate-pulse rounded-2xl bg-field" />
+            <div className="h-72 animate-pulse rounded-2xl bg-field" />
           </div>
-        ))}
-      </div>
-
-      {/* Top 3 thợ + biểu đồ */}
-      <div className="grid items-start gap-5 lg:grid-cols-[1fr_1fr]">
-        <section className="rounded-xl border border-line bg-white p-4 shadow-sm">
-          <h3 className="flex items-center gap-2 border-b border-line pb-3 text-sm font-semibold text-ink">
-            <span className="flex size-7 items-center justify-center rounded-md bg-orange-50 text-cta">
-              <UserCheck className="size-4" />
-            </span>
-            Top 3 thợ doanh thu cao nhất trong tháng
-          </h3>
-          <ul className="mt-3 space-y-3">
-            {topTechnicians.map((t) => (
-              <li key={t.name} className="flex items-center gap-3 rounded-lg border border-line/60 p-3">
-                <div className={`flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-bold ${avatarTone[t.tone]}`}>
-                  {t.initials}
-                </div>
-                <div className="min-w-0 flex-1 text-xs">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[13px] font-semibold text-ink">{t.name}</span>
-                    <span className="rounded border border-purple-200 bg-purple-50 px-1.5 py-0.5 text-[10px] font-semibold text-purple-600">
-                      {t.revenue}
-                    </span>
-                  </div>
-                  <div className="mt-1 text-muted">
-                    Chuyên môn: <span className="text-body">{t.skill}</span>
-                  </div>
-                  <div className="text-muted">Khu vực: {t.area}</div>
-                </div>
-                <button className="shrink-0 rounded-md border border-line px-3 py-1.5 text-xs font-medium text-ink transition hover:bg-field">
-                  Xem chi tiết
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section className="rounded-xl border border-line bg-white p-4 shadow-sm">
-          <div className="flex items-start justify-between">
-            <div>
-              <h3 className="text-sm font-semibold text-ink">Doanh thu &amp; số đơn</h3>
-              <p className="text-[11px] text-muted">Tháng này (Kỳ hiện tại)</p>
-            </div>
-            <div className="flex items-center gap-3 text-[11px] text-body">
-              <span className="flex items-center gap-1.5"><span className="size-2 rounded-sm bg-[#1e3a5f]" /> Doanh thu (triệu đ)</span>
-              <span className="flex items-center gap-1.5"><span className="h-0.5 w-3 bg-cta" /> Số đơn</span>
-            </div>
-          </div>
-          <div className="mt-4">
-            <RevenueChart />
-          </div>
-        </section>
-      </div>
-
-      {/* Bảng khu vực */}
-      <section className="overflow-hidden rounded-xl border border-line bg-white shadow-sm">
-        <h3 className="flex items-center gap-2 border-b border-line px-5 py-4 text-sm font-semibold text-ink">
-          <span className="flex size-7 items-center justify-center rounded-md bg-blue-50 text-blue-600">
-            <MapPin className="size-4" />
-          </span>
-          Danh sách khu vực hoạt động
-        </h3>
-
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px] text-left text-sm">
-            <thead className="bg-field/60 text-[11px] uppercase text-muted">
-              <tr>
-                <th className="px-5 py-3 font-semibold">Mã / Khu vực</th>
-                <th className="px-5 py-3 font-semibold">Quận / Huyện &amp; Tỉnh thành</th>
-                <th className="px-5 py-3 font-semibold">Số lượng KTV hoạt động</th>
-                <th className="px-5 py-3 font-semibold">Tỷ lệ đáp ứng đơn</th>
-                <th className="px-5 py-3 font-semibold">Thao tác</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {areas.map((a) => {
-                const s = rateStyle(a.rate)
-                return (
-                  <tr key={a.code}>
-                    <td className="px-5 py-4">
-                      <span className="flex items-center gap-2 text-xs font-semibold text-ink">
-                        <span className={`size-2 rounded-full ${s.dot}`} /> {a.code}
-                      </span>
-                    </td>
-                    <td className="px-5 py-4 text-xs font-medium text-ink">{a.name}</td>
-                    <td className="px-5 py-4 text-xs">
-                      <div className="font-semibold text-ink">{a.techs} KTV</div>
-                      <div className={s.online}>(Đang online: {a.online})</div>
-                    </td>
-                    <td className="px-5 py-4">
-                      <div className="flex items-center gap-2">
-                        <span className={`w-12 text-xs font-bold ${s.text}`}>{a.rate.toFixed(1)}%</span>
-                        <div className="h-1.5 w-24 overflow-hidden rounded-full bg-field">
-                          <div className={`h-full rounded-full ${s.bar}`} style={{ width: `${a.rate}%` }} />
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-5 py-4">
-                      <button className="rounded-md border border-line px-3 py-1.5 text-xs font-medium text-ink transition hover:bg-field">
-                        Chi tiết
-                      </button>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </>
+        }
+      >
+        <Overview />
+      </Suspense>
+      <Shortcuts />
+    </div>
   )
 }

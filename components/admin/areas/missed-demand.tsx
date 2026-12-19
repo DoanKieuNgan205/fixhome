@@ -1,4 +1,4 @@
-"use client"
+/*"use client"
 
 // components/admin/areas/missed-demand.tsx
 // Tab "Nhu cầu bị bỏ lỡ": biểu đồ lượt thử đặt đơn ở khu vực chưa hỗ trợ + bảng chi tiết.
@@ -124,4 +124,4 @@ export function MissedDemand({ data, query, cities, onQuery, areas, onEnable, on
       </section>
     </div>
   )
-}
+}*/

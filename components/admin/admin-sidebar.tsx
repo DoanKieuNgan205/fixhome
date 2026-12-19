@@ -2,14 +2,9 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Briefcase, LogOut } from "lucide-react"
+import { Briefcase } from "lucide-react"
 import { adminMenu } from "@/lib/admin/menu"
 import { LogoutButton } from "@/components/shared/logout-button"
-const badgeTone = {
-  orange: "bg-cta text-white",
-  amber: "bg-amber-400/20 text-amber-300",
-  red: "bg-red-500/20 text-red-300",
-}
 
 export function AdminSidebar() {
   const pathname = usePathname()
@@ -50,13 +45,6 @@ export function AdminSidebar() {
                   >
                     <item.icon className={`size-4 ${active ? "text-blue-300" : ""}`} />
                     <span className="flex-1">{item.title}</span>
-                    {"badge" in item && (
-                      <span
-                        className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${badgeTone[item.badgeTone]}`}
-                      >
-                        {item.badge}
-                      </span>
-                    )}
                   </Link>
                 )
               })}

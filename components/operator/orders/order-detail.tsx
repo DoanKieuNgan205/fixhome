@@ -14,6 +14,7 @@ import { OrderNotesTab } from "./order-notes";
 import { OrderQuotesTab } from "./order-quotes";
 import { OrderStepper } from "./order-stepper";
 import { Card, Field, StatusPill, canManualAssign, isNoTechnician } from "./order-ui";
+import { OrderQuickActions } from "./order-quick-actions";
 
 type Tab = "info" | "quotes" | "history" | "notes";
 const TABS: { key: Tab; label: string }[] = [
@@ -106,28 +107,29 @@ export function OrderDetail({ id }: { id: string }) {
     <div className="grid content-start gap-4">
       {back}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <h1 className="text-2xl font-bold text-slate-900">#{order.code}</h1>
-          <StatusPill status={order.status} raw={order.statusRaw} />
-          <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-blue-700">{order.service}</span>
+              <div className="flex flex-wrap items-center gap-2">
+          <OrderQuickActions
+            order={order}
+            onDone={(m) => {
+              show(m);
+              reload();
+            }}
+          />
+          {canInvite && (
+            <button
+              type="button"
+              onClick={() => setInviting(true)}
+              className="rounded-lg bg-orange-500 px-4 py-2 text-[13px] font-semibold text-white hover:bg-orange-600"
+            >
+              Tìm thợ thủ công
+            </button>
+          )}
+          {noTechnician && (
+            <span className="rounded-lg bg-slate-100 px-3 py-2 text-xs font-medium text-slate-500">
+              Đã hết thời gian tìm thợ thủ công
+            </span>
+          )}
         </div>
-        {canInvite && (
-          <button
-            type="button"
-            onClick={() => setInviting(true)}
-            className="rounded-lg bg-orange-500 px-4 py-2 text-[13px] font-semibold text-white hover:bg-orange-600"
-          >
-            Tìm thợ thủ công
-          </button>
-        )}
-        {noTechnician && (
-          <span className="rounded-lg bg-slate-100 px-3 py-2 text-xs font-medium text-slate-500">
-            Đã hết thời gian tìm thợ thủ công
-          </span>
-        )}
-      </div>
-
       <Card><OrderStepper step={order.step} done={done} /></Card>
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">

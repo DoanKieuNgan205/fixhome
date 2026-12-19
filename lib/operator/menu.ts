@@ -12,6 +12,7 @@ export const operatorMenu = [
     children: [
       { title: "Tất cả đơn hàng", href: "/operator/orders" },
       { title: "Tạo yêu cầu sửa chữa", href: "/operator/orders/create" },
+      { title: "Duyệt thiết bị mới", href: "/operator/device-requests" },
       { title: "Đơn hủy & đổi lịch", href: "/operator/orders/cancelled" },
     ],
   },
