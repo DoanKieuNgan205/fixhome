@@ -2,9 +2,9 @@ export type UiStatus = "active" | "inactive" | "locked"
 
 // ⚠ Giá trị backend dùng cho tham số ?status=... Kiểm tra trong Swagger rồi sửa tại đây nếu khác
 export const STATUS_PARAM: Record<UiStatus, string> = {
-  active: "ACTIVE",
-  inactive: "INACTIVE",
-  locked: "LOCKED",
+  active: "active",
+  inactive: "inactive",
+  locked: "locked",
 }
 
 const LOCKED_VALUES = ["LOCKED", "BLOCKED", "BANNED", "SUSPENDED", "DISABLED"]

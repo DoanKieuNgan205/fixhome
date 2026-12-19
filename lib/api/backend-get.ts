@@ -29,6 +29,9 @@ export async function backendGet<T>(path: string): Promise<T> {
   if (res.status === 401) throw new Error("UNAUTHORIZED")
   if (res.status === 403) throw new Error("FORBIDDEN")
   if (res.status === 404) throw new Error("NOT_FOUND")
-  if (!res.ok) throw new Error("SERVER")
+  if (!res.ok) {
+    console.error("[backendGet]", path, res.status, (await res.text().catch(() => "")).slice(0, 300))
+    throw new Error("SERVER")
+  }
   return res.json()
 }

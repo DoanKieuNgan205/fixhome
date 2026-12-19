@@ -1,16 +1,24 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
-import { ArrowLeft, ArrowRight, Phone } from "lucide-react"
-import { EMPTY_DRAFT, type Draft } from "@/lib/operator/mock-create-order"
+import { Phone } from "lucide-react"
+import { EMPTY_DRAFT } from "@/lib/operator/mock-create-order"
+import {
+  DraftIncompleteError, buildCreateOrderPayload, type OrderDraft,
+} from "@/lib/operator/create-order-payload"
+import {
+  actionErrorMessage, cancelOrder, createOrder, newIdempotencyKey,
+} from "@/lib/api/repair-order-actions-client"
+import { geocodeAddress } from "@/lib/api/geocode-client"
+import { getOrderQuotes } from "@/lib/api/repair-orders-client"
 import { OrderStepper } from "./order-stepper"
 import { OrderSummary } from "./order-summary"
 import { StepService } from "./step-service"
 import { StepIssue } from "./step-issue"
 import { StepCustomer } from "./step-customer"
-import { StepTechnician } from "./step-technician"
-import { StepAssign } from "./step-assign"
+import { StepSearch } from "./step-search"
+import { StepQuotes, countAnsweredQuotes } from "./step-quotes"
 import { StepDone } from "./step-done"
 
 function CallTimer() {
@@ -26,20 +34,22 @@ function CallTimer() {
   )
 }
 
-function isValid(step: number, d: Draft) {
+function isValid(step: number, d: OrderDraft) {
   switch (step) {
     case 1: return !!d.serviceId
-    case 2: return !!d.deviceId && d.description.trim().length >= 10
+    case 2: return d.description.trim().length >= 10
     case 3:
       return (
         d.phone.replace(/\D/g, "").length >= 10 &&
         !!d.customerName.trim() &&
         !!d.address.trim() &&
+        !!d.wardCode &&
         !!d.slotId &&
         (d.timeMode === "asap" || !!d.date)
       )
-    case 4: return !!d.technicianId
-    case 5: return d.assignMode === "auto" || (!!d.manualReason && !!d.callResult)
+    // Bước 4, 5 làm việc trên đơn đã tạo (theo backend), không cần dữ liệu nháp
+    case 4:
+    case 5: return true
     default: return false
   }
 }
@@ -47,43 +57,138 @@ function isValid(step: number, d: Draft) {
 export function CreateOrderWizard() {
   const router = useRouter()
   const [step, setStep] = useState(1)
-  const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT)
+  const [draft, setDraft] = useState<OrderDraft>(EMPTY_DRAFT)
+
+  // Đơn thật, chỉ có sau khi bấm "Tiếp tục" ở bước 3
+  const [orderId, setOrderId] = useState<number | null>(null)
   const [orderCode, setOrderCode] = useState("")
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState("")
 
-  const patch = (p: Partial<Draft>) => setDraft((d) => ({ ...d, ...p }))
-  const ok = isValid(step, draft)
+  // Idempotency-Key: giữ nguyên khi thử lại cùng nội dung (tránh tạo trùng đơn),
+  // đổi khi nhân viên sửa dữ liệu (tránh backend báo lệch nội dung với khóa cũ).
+  const attempt = useRef<{ key: string; body: string } | null>(null)
 
-  function next() {
+  const patch = (p: Partial<OrderDraft>) => {
+    // Đổi địa chỉ thì tọa độ cũ không còn đúng, sẽ định vị lại khi tạo đơn
+    const resetCoords = "address" in p && !("latitude" in p) ? { latitude: null, longitude: null } : {}
+    setDraft((d) => ({ ...d, ...p, ...resetCoords }))
+    setError("")
+  }
+  const ok = isValid(step, draft) && !submitting
+
+  async function submitOrder() {
+    setError("")
+    setSubmitting(true)
+    try {
+      // Backend bắt buộc có tọa độ: nếu chưa có thì đổi từ địa chỉ chữ
+      let current: OrderDraft = draft
+      if (current.latitude == null || current.longitude == null) {
+        const query = [current.address.trim(), current.wardName].filter(Boolean).join(", ")
+        const found = await geocodeAddress(query).catch(() => null)
+        if (found) {
+          current = { ...current, latitude: found.latitude, longitude: found.longitude }
+          setDraft(current)
+        }
+      }
+
+      let payload
+      try {
+        payload = buildCreateOrderPayload(current)
+      } catch (e) {
+        setError(e instanceof DraftIncompleteError ? e.message : "Dữ liệu đơn chưa hợp lệ.")
+        return
+      }
+
+      const body = JSON.stringify(payload)
+      if (!attempt.current || attempt.current.body !== body) {
+        attempt.current = { key: newIdempotencyKey(), body }
+      }
+
+      const created = await createOrder(payload, attempt.current.key)
+      setOrderId(created.id)
+      setOrderCode(created.orderCode)
+      setStep(4)
+    } catch (e) {
+      setError(actionErrorMessage(e))
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  async function next() {
     if (!ok) return
-    if (step === 5) {
-      // TODO: gọi API tạo đơn + gán thợ, lấy mã đơn thật từ response
-      setOrderCode(`#DH-${String(Date.now()).slice(-5)}`)
+    if (step === 3 && orderId == null) {
+      await submitOrder()
+      return
     }
     setStep((s) => Math.min(6, s + 1))
   }
-  const back = () => setStep((s) => Math.max(1, s - 1))
 
-  function cancel() {
+  function back() {
+    if (orderId != null && step === 4) {
+      window.alert(`Đơn ${orderCode} đã được tạo nên không sửa được thông tin ở các bước trước. Nếu cần, hãy hủy đơn và tạo lại.`)
+      return
+    }
+    setStep((s) => Math.max(1, s - 1))
+  }
+
+  async function cancel() {
+    if (orderId != null) {
+      if (!window.confirm(`Đơn ${orderCode} đã được tạo. Bạn có chắc muốn hủy đơn này không?`)) return
+      try {
+        await cancelOrder(orderId, "Nhân viên hủy khi đang lập đơn hộ khách")
+      } catch (e) {
+        setError(actionErrorMessage(e))
+        return
+      }
+      router.push("/operator/orders")
+      return
+    }
     if (window.confirm("Hủy yêu cầu đang tạo? Dữ liệu đã nhập sẽ không được lưu.")) router.push("/operator")
   }
 
   function reset() {
     setDraft(EMPTY_DRAFT)
     setStep(1)
+    setOrderId(null)
+    setOrderCode("")
+    setError("")
+    attempt.current = null
   }
 
-  // Ctrl + Enter để sang bước tiếp theo
+  // Bước 4: chờ thợ báo giá. Có báo giá thì tự sang bước 5 để chọn thợ.
+  useEffect(() => {
+    if (step !== 4 || orderId == null) return
+    let stop = false
+    const check = async () => {
+      try {
+        const data = await getOrderQuotes(orderId)
+        if (!stop && countAnsweredQuotes(data) > 0) setStep(5)
+      } catch {
+        /* lần kiểm tra sau sẽ thử lại */
+      }
+    }
+    void check()
+    const t = setInterval(() => void check(), 5000)
+    return () => {
+      stop = true
+      clearInterval(t)
+    }
+  }, [step, orderId])
+
+  // Ctrl + Enter để sang bước tiếp theo (chỉ ở bước 1 đến 3)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && step < 6) {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && step < 4) {
         e.preventDefault()
-        next()
+        void next()
       }
     }
     document.addEventListener("keydown", onKey)
     return () => document.removeEventListener("keydown", onKey)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, ok, draft])
+  }, [step, ok, draft, orderId])
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" })
@@ -103,45 +208,70 @@ export function CreateOrderWizard() {
             <span className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 font-semibold text-emerald-700">
               <Phone className="size-3" /> Cuộc gọi: <CallTimer />
             </span>
-            <span>Mã đơn hàng: <b className="text-ink">#DH-84920</b></span>
+            <span>
+              Mã đơn hàng:{" "}
+              {orderCode ? <b className="text-ink">#{orderCode.replace(/^#/, "")}</b> : <b className="text-muted">Chưa tạo</b>}
+            </span>
           </div>
+          {/* TODO: lấy tên nhân viên từ phiên đăng nhập */}
           <div>Nhân viên tạo đơn hàng: <b className="text-ink">Trần Minh Đức </b></div>
         </div>
       </header>
 
       <OrderStepper step={step} />
 
-      {step === 6 ? (
-        <StepDone draft={draft} orderCode={orderCode} onNew={reset} />
-      ) : step === 4 ? (
+      {submitting && (
+        <p role="status" className="rounded-lg border border-orange-100 bg-orange-50 p-3 text-xs font-medium text-orange-700">
+          Đang tạo đơn…
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-600">
+          {error}
+        </p>
+      )}
+
+      {step >= 4 && orderId == null ? (
+        <p className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-600">
+          Chưa có đơn hàng. Vui lòng quay lại bước 3 để tạo đơn.
+        </p>
+      ) : step === 6 && orderId != null ? (
+        <StepDone orderId={orderId} orderCode={orderCode} onNew={reset} />
+      ) : (step === 4 || step === 5) && orderId != null ? (
         <>
-          <StepTechnician draft={draft} patch={patch} />
+          {step === 4 ? (
+            <StepSearch orderId={orderId} orderCode={orderCode} />
+          ) : (
+            <StepQuotes orderId={orderId} onDone={() => setStep(6)} />
+          )}
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-white p-4 shadow-sm">
-            <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void cancel()}
+              className="h-10 rounded-lg border border-red-200 bg-white px-4 text-sm font-semibold text-red-500 hover:bg-red-50"
+            >
+              Hủy đơn
+            </button>
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="hidden text-[11px] text-muted sm:block">
+                {step === 4
+                  ? "Tự chuyển sang bước chọn thợ khi có báo giá"
+                  : "Chọn báo giá khách đồng ý để sang bước hoàn tất"}
+              </span>
+              {/* Mở bản nháp trống mới, đơn hiện tại vẫn được giữ để theo dõi */}
               <button
                 type="button"
-                onClick={back}
-                className="flex h-10 items-center gap-1.5 rounded-lg border border-line bg-white px-4 text-sm font-semibold text-ink hover:bg-field"
+                onClick={() => router.push(`/operator/orders/create?new=${Date.now()}`)}
+                className="h-10 rounded-lg border border-line bg-white px-5 text-sm font-semibold text-ink hover:bg-field"
               >
-                <ArrowLeft className="size-4" /> Quay lại
+                Tạo đơn khác
               </button>
               <button
                 type="button"
-                onClick={cancel}
-                className="h-10 rounded-lg border border-red-200 bg-white px-4 text-sm font-semibold text-red-500 hover:bg-red-50"
+                onClick={() => router.push(`/operator/orders/${orderId}`)}
+                className="h-10 rounded-lg border border-line bg-white px-5 text-sm font-semibold text-ink hover:bg-field"
               >
-                Hủy yêu cầu
-              </button>
-            </div>
-            <div className="flex items-center gap-3">
-              <span className="hidden text-[11px] text-muted sm:block">Nhấn Ctrl + Enter để tiếp tục</span>
-              <button
-                type="button"
-                onClick={next}
-                disabled={!ok}
-                className="flex h-10 items-center gap-2 rounded-lg bg-cta px-5 text-sm font-semibold text-white hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                Tiếp tục <ArrowRight className="size-4" />
+                Thoát, theo dõi sau
               </button>
             </div>
           </div>
@@ -152,9 +282,15 @@ export function CreateOrderWizard() {
             {step === 1 && <StepService draft={draft} patch={patch} />}
             {step === 2 && <StepIssue draft={draft} patch={patch} onChangeService={() => setStep(1)} />}
             {step === 3 && <StepCustomer draft={draft} patch={patch} />}
-            {step === 5 && <StepAssign draft={draft} patch={patch} onChangeTech={() => setStep(4)} />}
           </div>
-          <OrderSummary step={step} draft={draft} canContinue={ok} onBack={back} onNext={next} onCancel={cancel} />
+          <OrderSummary
+            step={step}
+            draft={draft}
+            canContinue={ok}
+            onBack={back}
+            onNext={() => void next()}
+            onCancel={() => void cancel()}
+          />
         </div>
       )}
     </div>

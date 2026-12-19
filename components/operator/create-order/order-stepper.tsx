@@ -1,6 +1,6 @@
 import { Check } from "lucide-react"
 
-export const STEPS = ["Chọn dịch vụ", "Mô tả sự cố", "Khách hàng", "Tìm kiếm thợ", "Gán thợ", "Theo dõi"]
+export const STEPS = ["Chọn dịch vụ", "Mô tả sự cố", "Khách hàng", "Tìm kiếm thợ", "Chọn thợ", "Hoàn tất"]
 
 export function OrderStepper({ step }: { step: number }) {
   return (

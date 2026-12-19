@@ -3,6 +3,8 @@
 import { useState } from "react"
 import { AlertTriangle, Calendar, Crown, MapPin, Phone, Search, Zap } from "lucide-react"
 import { lookupCustomer, slots, type StepProps } from "@/lib/operator/mock-create-order"
+import type { OrderDraft } from "@/lib/operator/create-order-payload"
+import { WardPicker } from "./ward-picker"
 
 const TONE: Record<string, string> = {
   best: "text-emerald-600",
@@ -32,6 +34,7 @@ export function StepCustomer({ draft, patch }: StepProps) {
   const [checked, setChecked] = useState(false)
   const [hideDup, setHideDup] = useState(false)
   const c = draft.customer
+  const loc = draft as OrderDraft // có thêm tỉnh/phường do wizard quản lý
 
   function check() {
     const found = lookupCustomer(draft.phone) // TODO: nối API tra cứu khách hàng
@@ -127,8 +130,18 @@ export function StepCustomer({ draft, patch }: StepProps) {
       <Section
         no="3.2"
         title="Địa chỉ thực hiện dịch vụ"
-        right={draft.address ? <span className="text-[11px] font-semibold text-emerald-600">● Đã định vị GPS</span> : null}
+        right={
+          loc.wardCode ? (
+            <span className="text-[11px] font-semibold text-emerald-600">● {loc.wardName || "Đã chọn phường/xã"}</span>
+          ) : null
+        }
       >
+        <WardPicker
+          provinceCode={loc.provinceCode ?? ""}
+          wardCode={loc.wardCode ?? ""}
+          onChange={(v) => (patch as (p: Partial<OrderDraft>) => void)(v)}
+        />
+
         <div>
           <label htmlFor="addr" className="mb-1.5 block text-xs font-semibold text-ink">
             Địa chỉ dịch vụ (Tìm kiếm nhanh tự động) <span className="text-red-500">*</span>

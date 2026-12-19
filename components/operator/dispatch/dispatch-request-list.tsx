@@ -2,12 +2,52 @@
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react"
 import { AlertTriangle, Clock, MapPin } from "lucide-react"
 import { isUrgent, type QueueOrder } from "@/lib/operator/repair-order-mappers"
 
 const KEY = "dispatch:processing"
+const CHANGE = "dispatch:processing-change"
 const vnd = (n: number) => `${n.toLocaleString("vi-VN")}đ`
+
+/* Danh sách đơn "đang xử lý" lưu ở localStorage, đọc qua useSyncExternalStore
+   để không phải gọi setState trong useEffect. */
+function subscribe(cb: () => void) {
+  window.addEventListener("storage", cb)
+  window.addEventListener(CHANGE, cb)
+  return () => {
+    window.removeEventListener("storage", cb)
+    window.removeEventListener(CHANGE, cb)
+  }
+}
+
+function getSnapshot(): string {
+  try {
+    return localStorage.getItem(KEY) ?? "[]"
+  } catch {
+    return "[]"
+  }
+}
+
+const getServerSnapshot = () => "[]"
+
+function parseIds(text: string): number[] {
+  try {
+    const v = JSON.parse(text)
+    return Array.isArray(v) ? v.filter((x): x is number => Number.isInteger(x)) : []
+  } catch {
+    return []
+  }
+}
+
+function writeProcessing(ids: number[]) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(ids))
+    window.dispatchEvent(new Event(CHANGE))
+  } catch {
+    /* bỏ qua */
+  }
+}
 
 function Wait({ at }: { at: string | null }) {
   const [min, setMin] = useState<number | null>(null)
@@ -49,10 +89,10 @@ function ConfirmDialog({ onYes, onNo }: { onYes: () => void; onNo: () => void })
         </p>
         <div className="mt-5 grid grid-cols-2 gap-3">
           <button type="button" onClick={onNo} className="h-10 rounded-lg bg-field text-xs font-bold text-ink hover:bg-slate-200">
-            NO
+            Hủy
           </button>
           <button type="button" onClick={onYes} autoFocus className="h-10 rounded-lg bg-cta text-xs font-bold text-white hover:brightness-95">
-            OK
+            Xác nhận
           </button>
         </div>
       </div>
@@ -69,48 +109,55 @@ type Props = {
 
 export function DispatchRequestList({ orders, total, demo = false, initialProcessing = [] }: Props) {
   const router = useRouter()
-  const [processing, setProcessing] = useState<number[]>(initialProcessing)
+  const [demoProcessing, setDemoProcessing] = useState<number[]>(initialProcessing)
   const [confirmId, setConfirmId] = useState<number | null>(null)
 
-  // TODO: backend chưa có API "nhận xử lý đơn", tạm lưu tại trình duyệt này
-  useEffect(() => {
-    if (demo) return
-    try {
-      setProcessing(JSON.parse(localStorage.getItem(KEY) ?? "[]"))
-    } catch {
-      /* bỏ qua */
-    }
-  }, [demo])
+  // TODO: backend chưa có API "nhận xử lý đơn", tạm lưu tại trình duyệt này.
+  const stored = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
+
+  // Chỉ tính các đơn vẫn còn trong danh sách còn hạn; đơn đã hết hạn hoặc đã có thợ thì bỏ qua.
+  const processing = useMemo(() => {
+    if (demo) return demoProcessing
+    const alive = new Set(orders.map((o) => o.id))
+    return parseIds(stored).filter((id) => alive.has(id))
+  }, [demo, demoProcessing, stored, orders])
 
   function claim(id: number) {
     const next = [...new Set([...processing, id])]
-    setProcessing(next)
     setConfirmId(null)
-    if (demo) return
-    try {
-      localStorage.setItem(KEY, JSON.stringify(next))
-    } catch {
-      /* bỏ qua */
+    if (demo) {
+      setDemoProcessing(next)
+      return
     }
+    writeProcessing(next) // ghi lại danh sách đã lọc, đồng thời xóa các đơn hết hạn khỏi bộ nhớ
     router.push(`/operator/dispatch/${id}`)
   }
 
   return (
     <section className="space-y-3">
-      <h2 className="rounded-lg border border-line bg-white px-4 py-3 text-sm font-semibold text-ink shadow-sm">
-        Danh sách yêu cầu tìm thợ{total != null && total > orders.length ? ` (${total})` : ""}
-        {demo && <span className="ml-2 rounded bg-amber-50 px-2 py-0.5 text-[11px] text-amber-700">Dữ liệu mẫu</span>}
-      </h2>
+      <div className="flex items-center justify-between rounded-lg border border-line bg-white px-4 py-3 shadow-sm">
+        <h2 className="text-sm font-semibold text-ink">
+          Danh sách yêu cầu tìm thợ{total != null ? ` (${total})` : ""}
+          {demo && <span className="ml-2 rounded bg-amber-50 px-2 py-0.5 text-[11px] text-amber-700">Dữ liệu mẫu</span>}
+        </h2>
+        {!demo && (
+          <button type="button" onClick={() => router.refresh()} className="text-xs font-semibold text-cta hover:underline">
+            Làm mới
+          </button>
+        )}
+      </div>
 
       {orders.length === 0 && (
         <p className="rounded-lg border border-line bg-white p-6 text-center text-sm text-muted shadow-sm">
           Hiện không có yêu cầu nào đang chờ tìm thợ
+          <span className="mt-1 block text-xs">Chỉ hiển thị đơn còn trong thời hạn tìm thợ thủ công.</span>
         </p>
       )}
 
       {orders.map((o) => {
         const busy = processing.includes(o.id)
-        const place = o.area ?? o.address
+        const place = o.address ?? o.area
+        const href = `/operator/dispatch/${o.id}`
         return (
           <article
             key={o.id}
@@ -151,10 +198,7 @@ export function DispatchRequestList({ orders, total, demo = false, initialProces
                 {demo ? (
                   <span className="rounded-md border border-line px-3 py-1.5 text-xs font-medium text-ink">Xem chi tiết</span>
                 ) : (
-                  <Link
-                    href={`/operator/dispatch/${o.id}`}
-                    className="rounded-md border border-line px-3 py-1.5 text-xs font-medium text-ink transition hover:bg-field"
-                  >
+                  <Link href={href} className="rounded-md border border-line px-3 py-1.5 text-xs font-medium text-ink transition hover:bg-field">
                     Xem chi tiết
                   </Link>
                 )}
@@ -162,10 +206,7 @@ export function DispatchRequestList({ orders, total, demo = false, initialProces
                   demo ? (
                     <span className="rounded-md bg-emerald-400 px-3 py-1.5 text-xs font-semibold text-white">Đang xử lý</span>
                   ) : (
-                    <Link
-                      href={`/operator/dispatch/${o.id}`}
-                      className="rounded-md bg-emerald-400 px-3 py-1.5 text-xs font-semibold text-white transition hover:brightness-95"
-                    >
+                    <Link href={href} className="rounded-md bg-emerald-400 px-3 py-1.5 text-xs font-semibold text-white transition hover:brightness-95">
                       Đang xử lý
                     </Link>
                   )
@@ -175,7 +216,7 @@ export function DispatchRequestList({ orders, total, demo = false, initialProces
                     onClick={() => setConfirmId(o.id)}
                     className="rounded-md bg-cta px-3 py-1.5 text-xs font-semibold text-white transition hover:brightness-95"
                   >
-                    Chưa xử lý
+                    Nhận xử lý
                   </button>
                 )}
               </div>

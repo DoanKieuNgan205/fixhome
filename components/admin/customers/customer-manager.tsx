@@ -140,7 +140,7 @@ export function CustomerManager({ data, stats, filters }: Props) {
         <div className="flex items-center gap-3">
           <h1 className="text-2xl font-bold text-ink">Quản lý Khách hàng</h1>
           <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-600">
-            {fmt(stats.total ?? data.total_items)} hồ sơ
+            
           </span>
         </div>
         <button
@@ -166,7 +166,6 @@ export function CustomerManager({ data, stats, filters }: Props) {
           value={fmt(stats.active)}
           icon={ShieldCheck}
           tone="bg-emerald-50 text-emerald-600"
-          note={activePct ? `● Chiếm ${activePct}% tổng tài khoản` : undefined}
         />
         <StatCard
           label="ĐÃ KHÓA TÀI KHOẢN"
