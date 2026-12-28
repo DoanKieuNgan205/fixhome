@@ -58,11 +58,18 @@ export default async function OperatorOverviewPage({
   const failed = !isDemo && queue === null
 
   // null = chưa có API hoặc chưa tải được
-  const stats = [
+  /*const stats = [
     { label: "Đơn ngoại lệ", value: queue?.total ?? null, tone: "red" as const, href: "/operator/dispatch" },
     { label: "Hồ sơ KTV chờ duyệt", value: todo?.profiles ?? null, tone: "blue" as const, href: "/operator/technician-approvals" },
     { label: "Hỗ trợ & khiếu nại", value: null, tone: "purple" as const, href: "/operator/support" },
     { label: "Bảo hành sắp đến hạn", value: null, tone: "green" as const, href: "/operator/warranty" },
+  ]*/
+
+  const stats = [
+    { label: "Đơn ngoại lệ", value: queue?.total ?? null, tone: "red" as const, href: "/operator/dispatch" },
+    { label: "Hồ sơ KTV chờ duyệt", value: todo?.profiles ?? null, tone: "blue" as const, href: "/operator/technician-approvals" },
+    //{ label: "Hỗ trợ & khiếu nại", value: null, tone: "purple" as const, href: "/operator/support" },
+    { label: "Yêu cầu bảo hành chờ xử lý", value: todo?.warranty ?? null, tone: "green" as const, href: "/operator/warranty" },
   ]
 
   const todoItems: TodoItem[] = [
@@ -77,7 +84,7 @@ export default async function OperatorOverviewPage({
 
   return (
     <div className="space-y-5">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-3">
         {stats.map((s) => {
           const st = statStyle[s.tone]
           return (

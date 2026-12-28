@@ -42,12 +42,17 @@ async function DebtData({ searchParams }: { searchParams: Promise<SP> }) {
 export default function AdminDebtsPage({ searchParams }: { searchParams: Promise<SP> }) {
   return (
     <div className="space-y-4">
-      <h2 className="text-lg font-bold text-ink">Công nợ KTV</h2>
-      <form action="/admin/debts" className="flex gap-2">
-        <input name="q" placeholder="Tìm kỹ thuật viên" className="rounded-lg border border-line bg-white px-3 py-2 text-sm" />
-        <button className="rounded-lg bg-cta px-4 py-2 text-sm font-semibold text-white">Tìm</button>
-      </form>
-      <Suspense fallback={<div className="h-40 animate-pulse rounded-2xl bg-field" />}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-ink">Công nợ KTV</h1>
+          <p className="mt-1 text-xs text-muted">Phí kỹ thuật viên còn phải nộp cho hệ thống</p>
+        </div>
+        <form action="/admin/debts" className="flex gap-2">
+          <input name="q" placeholder="Tìm kỹ thuật viên" className="h-10 w-64 rounded-lg border border-line bg-white px-3 text-sm outline-none focus:border-cta" />
+          <button className="h-10 rounded-lg bg-cta px-4 text-sm font-semibold text-white">Tìm</button>
+        </form>
+      </div>
+      <Suspense fallback={<div className="h-64 animate-pulse rounded-2xl bg-field" />}>
         <DebtData searchParams={searchParams} />
       </Suspense>
     </div>

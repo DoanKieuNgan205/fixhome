@@ -7,6 +7,15 @@ import { backendGet } from "@/lib/api/backend-get"
 
 type SP = { page?: string; size?: string; q?: string; tab?: string }
 
+type RatingMetric = { technicianId: number; count: number; average: number }
+type OrderMetric = {
+  technicianId: number
+  total: number
+  completed: number
+  cancelled: number
+  grossRevenue: number
+}
+
 const PAGE_SIZES = [10, 20, 50]
 
 async function TechnicianData({ searchParams }: { searchParams: Promise<SP> }) {
@@ -24,14 +33,40 @@ async function TechnicianData({ searchParams }: { searchParams: Promise<SP> }) {
       getTechnicianStats(),
     ])
     if (list.items.length) {
-      const qs = new URLSearchParams({ start: "2020-01-01T00:00:00Z", end: new Date().toISOString() })
-      list.items.forEach((t) => qs.append("ids", t.id))
-      const ratings = await backendGet<{ technicianId: number; count: number; average: number }[]>(
-        `/admin/technician-metrics/ratings?${qs}`,
-      ).catch(() => [])
+      const now = new Date()
+      const ratingQs = new URLSearchParams({
+        start: "2020-01-01T00:00:00Z",
+        end: now.toISOString(),
+      })
+      const orderQs = new URLSearchParams({
+        start: new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0).toISOString(),
+        end: new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59).toISOString(),
+      })
+      list.items.forEach((t) => {
+        ratingQs.append("ids", t.id)
+        orderQs.append("ids", t.id)
+      })
+
+      const [ratings, orders] = await Promise.all([
+        backendGet<RatingMetric[]>(`/admin/technician-metrics/ratings?${ratingQs}`).catch(() => []),
+        backendGet<OrderMetric[]>(`/admin/technician-metrics/orders?${orderQs}`).catch(() => []),
+      ])
+
       list.items = list.items.map((t) => {
         const r = ratings.find((x) => String(x.technicianId) === t.id)
-        return r ? { ...t, reviews: r.count, rating: r.count ? r.average : null } : t
+        const o = orders.find((x) => String(x.technicianId) === t.id)
+        return {
+          ...t,
+          ...(r ? { reviews: r.count, rating: r.count ? r.average : null } : {}),
+          ...(o
+            ? {
+                ordersThisMonth: o.total,
+                completionRate: o.total > 0 ? (o.completed / o.total) * 100 : null,
+                cancelByTech: o.total > 0 ? (o.cancelled / o.total) * 100 : null,
+                cancelByCustomer: null,
+              }
+            : {}),
+        }
       })
     }
     return (

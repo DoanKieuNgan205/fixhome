@@ -40,7 +40,7 @@ const bestHref = allHrefs.filter(matches).sort((a, b) => b.length - a.length)[0]
 const isChildActive = (href: string, _siblings?: unknown) => href === bestHref
 
   return (
-    <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col bg-navy text-slate-300 md:flex">
+    <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-navy text-slate-300 md:flex">
 
       {/* LOGO */}
       <div className="flex items-center gap-2.5 px-5 py-5">
@@ -183,7 +183,7 @@ const isChildActive = (href: string, _siblings?: unknown) => href === bestHref
                 </span>
               )}
 
-              {"hasChildren" in item && item.hasChildren && (
+              {"hasChildren" in item && Boolean(item.hasChildren) && (
                 <ChevronDown className="size-3.5 text-slate-500" />
               )}
             </Link>

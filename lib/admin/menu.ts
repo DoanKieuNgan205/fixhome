@@ -32,14 +32,14 @@ export const adminMenu = [
       { title: "Doanh thu & đối soát", href: "/admin/revenue", icon: Banknote },
       { title: "Rút ví KTV", href: "/admin/withdrawals", icon: Wallet },
       { title: "Công nợ KTV", href: "/admin/debts", icon: Wallet },
-      { title: "Hạn mức & chính sách", href: "/admin/policies", icon: Gauge },
+      //{ title: "Hạn mức & chính sách", href: "/admin/policies", icon: Gauge },
     ],
   },
   {
     group: "HỆ THỐNG",
     items: [
       { title: "Cài đặt", href: "/admin/settings", icon: Settings },
-      { title: "Nhật ký kiểm toán", href: "/admin/audit-logs", icon: ScrollText },
+      //{ title: "Nhật ký kiểm toán", href: "/admin/audit-logs", icon: ScrollText },
     ],
   },
 ] as const
