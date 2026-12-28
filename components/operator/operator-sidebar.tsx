@@ -6,21 +6,38 @@ import { usePathname, useRouter } from "next/navigation"
 import { Briefcase, ChevronDown, Plus } from "lucide-react"
 import { operatorMenu } from "@/lib/operator/menu"
 import { LogoutButton } from "@/components/shared/logout-button"
+import { initials } from "@/lib/admin/customer-utils"
+import { useCurrentUser } from "@/components/shared/current-user"
+import { useTr } from "@/lib/i18n/use-tr"
+
+const tr = useTr()
 
 export function OperatorSidebar() {
   const pathname = usePathname()
   const router = useRouter()
+  const me = useCurrentUser()
+  const meName = me?.name?.trim() || "Tài khoản"
 
   // Trạng thái đóng/mở do người dùng bấm, theo từng mục (key = href của mục cha).
   // Mục nào chưa bấm thì tự mở khi đang ở một trang con của nó.
   const [openMap, setOpenMap] = useState<Record<string, boolean>>({})
 
-  const isChildActive = (href: string, siblings: { href: string }[] = []) => {
+  /*const isChildActive = (href: string, siblings: { href: string }[] = []) => {
     const match = (h: string) => pathname === h || pathname.startsWith(h + "/")
     if (!match(href)) return false
     // không active nếu có mục anh em khớp cụ thể hơn
     return !siblings.some((s) => s.href.length > href.length && match(s.href))
-  }
+  }*/
+
+  // Gom mọi href của menu (mục cha và mục con), mục khớp dài nhất là mục đang active.
+const allHrefs = operatorMenu.flatMap((m) => [
+  m.href,
+  ...("children" in m && m.children ? m.children.map((c) => c.href) : []),
+])
+const matches = (h: string) => pathname === h || pathname.startsWith(h + "/")
+const bestHref = allHrefs.filter(matches).sort((a, b) => b.length - a.length)[0]
+
+const isChildActive = (href: string, _siblings?: unknown) => href === bestHref
 
   return (
     <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col bg-navy text-slate-300 md:flex">
@@ -140,10 +157,9 @@ export function OperatorSidebar() {
           }
 
           // CÁC MỤC KHÁC
+                    // CÁC MỤC KHÁC
           const active =
-            item.href === "/operator"
-              ? pathname === "/operator"
-              : pathname.startsWith(item.href)
+            item.href === "/operator" ? pathname === "/operator" : item.href === bestHref
 
           return (
             <Link
@@ -177,14 +193,14 @@ export function OperatorSidebar() {
       </nav>
 
       {/* THÔNG TIN NHÂN VIÊN */}
-      <div className="flex items-center gap-3 border-t border-white/10 p-4">
+            <div className="flex items-center gap-3 border-t border-white/10 p-4">
         <div className="flex size-9 items-center justify-center rounded-full bg-cta text-sm font-semibold text-white">
-          Đ
+          {initials(meName)}
         </div>
 
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-medium text-white">
-            Trần Minh Đức
+            {meName}
           </div>
 
           <div className="flex items-center gap-1 text-[11px] text-slate-400">

@@ -15,11 +15,13 @@ const GET_OK = [
   new RegExp(`^${ID}/(history|notes|quotes|matching-status|manual-technicians)$`),
   new RegExp(`^${ID}/quotes/${ID}$`),
 ];
+
 const POST_OK = [
   /^$/, // tạo đơn hộ khách
   new RegExp(
     `^${ID}/(notes|manual-invitations|confirm-assignment|decline-proposal|approve-quote-change|confirm-completion|cancel)$`
   ),
+  new RegExp(`^${ID}/manual-assignment/expire$`), // kết thúc điều phối thủ công
 ];
 
 const fail = (error: string, status: number) => NextResponse.json({ error }, { status });

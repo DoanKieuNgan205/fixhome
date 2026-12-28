@@ -58,3 +58,12 @@ export async function updateStaff(id: string, values: UpdateStaffRequest): Promi
   })
   if (!response.ok) throw new StaffApiError(response.status, "Không thể cập nhật nhân viên. Vui lòng thử lại.")
 }
+
+export function getStaff(id: string, signal?: AbortSignal) {
+  return requestStaff(`/${encodeURIComponent(id)}`, staffSchema, { method: "GET", signal }, "Không thể tải thông tin nhân viên.")
+}
+
+export async function deleteStaff(id: string): Promise<void> {
+  const response = await fetch(`/api/admin/staff/${encodeURIComponent(id)}`, { method: "DELETE", cache: "no-store" })
+  if (!response.ok) throw new StaffApiError(response.status, "Không thể xóa nhân viên. Vui lòng thử lại.")
+}

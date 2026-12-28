@@ -46,7 +46,7 @@ const people = [
 export const mockOperators: Operator[] = people.map(([id, name, phone, email, orders], index) => {
   const status: OperatorStatus = index === 6 || index === 26 ? "locked" : index === 7 || index === 27 ? "pending" : "active"
   return {
-    id, name, phone, email: `${email}@homefix.vn`, status,
+    id, name, phone, email: `${email}@fixhome.vn`, status,
     online: status === "active" && index !== 3 && index !== 5,
     lastSeen: index === 3 ? "45 phút trước" : index === 5 ? "3 giờ trước" : undefined,
     ordersToday: orders,

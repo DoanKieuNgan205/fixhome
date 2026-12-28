@@ -2,9 +2,10 @@
 
 import { usePathname } from "next/navigation"
 import { Bell, RefreshCw } from "lucide-react"
-import { LangToggle } from "@/components/shared/lang-toggle"
 import { operatorMenu } from "@/lib/operator/menu"
+import { useTr } from "@/lib/i18n/use-tr"
 
+const tr = useTr()
 type Item = { title?: string; label?: string; href?: string; children?: Item[] }
 
 // Trải phẳng menu cấp 1 + các mục con để tìm tiêu đề theo đường dẫn
@@ -43,7 +44,6 @@ export function OperatorHeader() {
             4
           </span>
         </button>
-        <LangToggle />
       </div>
     </header>
   )

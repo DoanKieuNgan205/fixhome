@@ -1,7 +1,9 @@
 import {
   BarChart3, ClipboardList, Headphones, LayoutDashboard,
-  MapPin, ShieldCheck, Users, Wallet,
+  MapPin, Settings, ShieldCheck, Users, Wallet,
 } from "lucide-react"
+
+const noBadge = undefined as number | undefined
 
 export const operatorMenu = [
   { title: "Tổng quan", href: "/operator", icon: LayoutDashboard },
@@ -16,12 +18,12 @@ export const operatorMenu = [
       { title: "Đơn hủy & đổi lịch", href: "/operator/orders/cancelled" },
     ],
   },
-  { title: "Điều phối KTV", href: "/operator/dispatch", icon: MapPin, badge: 4, hasChildren: true },
+  { title: "Điều phối KTV", href: "/operator/dispatch", icon: MapPin, badge: noBadge, hasChildren: true },
   {
     title: "Quản lý KTV",
     href: "/operator/technicians",
     icon: Users,
-    badge: 5,
+    badge: noBadge,
     children: [
       { title: "Danh sách", href: "/operator/technicians" },
       { title: "Duyệt hồ sơ & nghiệp vụ", href: "/operator/technician-approvals" },
@@ -34,7 +36,7 @@ export const operatorMenu = [
     title: "Chăm sóc & Hỗ trợ",
     href: "/operator/support",
     icon: Headphones,
-    badge: 7,
+    badge: noBadge,
     children: [
       { title: "Yêu cầu hỗ trợ", href: "/operator/support" },
       { title: "Khiếu nại", href: "/operator/complaints" },
@@ -48,8 +50,9 @@ export const operatorMenu = [
     title: "Bảo hành",
     href: "/operator/warranty",
     icon: ShieldCheck,
-    badge: 2,
+    badge: noBadge,
     children: [{ title: "Yêu cầu bảo hành", href: "/operator/warranty" }],
   },
   { title: "Giám sát & Báo cáo", href: "/operator/reports", icon: BarChart3, hasChildren: true },
+  { title: "Cài đặt", href: "/operator/settings", icon: Settings },
 ]

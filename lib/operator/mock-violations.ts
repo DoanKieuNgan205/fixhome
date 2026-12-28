@@ -66,7 +66,7 @@ export const violationCases: ViolationCase[] = [
     orderCode: "#HF-8874", orderName: "Lắp bình nóng lạnh", source: "customer", type: "Gian lận hoàn tất đơn",
     detail: "Khách báo bình nóng lạnh chưa được lắp xong nhưng đơn đã được KTV bấm hoàn tất. GPS check-out cách nhà khách 2.4km." }),
   v({ id: "6", techCode: "#KTV-0809", techName: "Vũ Tuấn Kiệt", techState: "active", phone: "0968.331.xxx", area: "Quận 7, TP.HCM", rating: 4.7, orders: 165,
-    title: "Sử dụng vật tư không đạt quy chuẩn an toàn điện HomeFix", flag: "Nguy cơ chập cháy cấp độ 2", flagTone: "red",
+    title: "Sử dụng vật tư không đạt quy chuẩn an toàn điện FixHome", flag: "Nguy cơ chập cháy cấp độ 2", flagTone: "red",
     orderCode: "#HF-8855", orderName: "Đi lại hệ thống dây ngầm", source: "staff", type: "Vật tư không đạt chuẩn an toàn",
     detail: "Nhân viên kiểm tra phát hiện KTV dùng dây điện không đạt chuẩn trong hạng mục đi lại dây ngầm." }),
   // ---- đã xử lý ----

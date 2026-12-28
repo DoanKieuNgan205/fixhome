@@ -6,6 +6,9 @@ import { ArrowRight, Banknote, ClipboardList, Map, Trophy, Users, Wallet, Wrench
 import { initials } from "@/lib/admin/customer-utils"
 import { buildPeriod, getCommissionSummary, getTopTechnicians } from "@/lib/api/revenue-read"
 import { Notice, Progress, RankBadge, dmy, vnd } from "@/components/admin/revenue/revenue-ui"
+import { AttentionPanel } from "@/components/admin/dashboard/attention-panel"
+import { AutoRefresh } from "@/components/admin/dashboard/auto-refresh"
+import { getAttention } from "@/lib/admin/attention-read"
 
 const SHORTCUTS = [
   { title: "Quản lý đơn hàng", desc: "Theo dõi và xử lý đơn", href: "/admin/orders", icon: ClipboardList, tone: "bg-orange-50 text-orange-600" },
@@ -31,6 +34,19 @@ function Donut({ percent }: { percent: number }) {
         <span className="text-[10px] text-slate-300">đã thu</span>
       </div>
     </div>
+  )
+}
+
+async function Bottom() {
+  await connection()
+  const items = await getAttention()
+  const badge: Record<string, number> = {}
+  for (const i of items) if (i.count) badge[i.href] = (badge[i.href] ?? 0) + i.count
+  return (
+    <>
+      <AttentionPanel items={items} />
+      <Shortcuts badge={badge} />
+    </>
   )
 }
 
@@ -115,21 +131,32 @@ async function Overview() {
   )
 }
 
-function Shortcuts() {
+function Shortcuts({ badge = {} }: { badge?: Record<string, number> }) {
   return (
     <section>
       <h3 className="mb-3 text-sm font-bold text-ink">Lối tắt quản trị</h3>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {SHORTCUTS.map((s) => (
-          <Link key={s.href} href={s.href} className="group flex items-center gap-4 rounded-2xl border border-line bg-white p-4 shadow-sm transition hover:border-cta/40 hover:shadow-md">
-            <span className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${s.tone}`}><s.icon className="size-5" /></span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold text-ink">{s.title}</span>
-              <span className="block truncate text-xs text-muted">{s.desc}</span>
-            </span>
-            <ArrowRight className="size-4 text-muted transition group-hover:translate-x-0.5 group-hover:text-cta" />
-          </Link>
-        ))}
+        {SHORTCUTS.map((s) => {
+          const n = badge[s.href] ?? 0
+          return (
+            <Link key={s.href} href={s.href} className="group relative flex items-center gap-4 rounded-2xl border border-line bg-white p-4 shadow-sm transition hover:border-cta/40 hover:shadow-md">
+              {n > 0 && (
+                <span
+                  aria-label={`${n} việc cần xử lý`}
+                  className="absolute -right-2 -top-2 grid min-w-6 place-items-center rounded-full bg-red-500 px-1.5 py-0.5 text-xs font-bold text-white shadow ring-2 ring-white"
+                >
+                  {n > 99 ? "99+" : n}
+                </span>
+              )}
+              <span className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${s.tone}`}><s.icon className="size-5" /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold text-ink">{s.title}</span>
+                <span className="block truncate text-xs text-muted">{s.desc}</span>
+              </span>
+              <ArrowRight className="size-4 text-muted transition group-hover:translate-x-0.5 group-hover:text-cta" />
+            </Link>
+          )
+        })}
       </div>
     </section>
   )
@@ -138,6 +165,8 @@ function Shortcuts() {
 export default function AdminOverviewPage() {
   return (
     <div className="space-y-6">
+      <AutoRefresh />
+
       <Suspense
         fallback={
           <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
@@ -148,7 +177,10 @@ export default function AdminOverviewPage() {
       >
         <Overview />
       </Suspense>
-      <Shortcuts />
+
+      <Suspense fallback={<div className="h-64 animate-pulse rounded-2xl bg-field" />}>
+        <Bottom />
+      </Suspense>
     </div>
   )
 }

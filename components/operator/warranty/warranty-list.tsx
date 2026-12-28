@@ -2,9 +2,10 @@
 
 import Link from "next/link"
 import { useEffect, useMemo, useState } from "react"
-import { CheckCircle2, ChevronLeft, ChevronRight, ClipboardList, Clock, Inbox, RefreshCcw, RefreshCw, Search } from "lucide-react"
+import { CalendarCheck, CheckCircle2, ChevronLeft, ChevronRight, ClipboardList, Clock, Inbox, RefreshCcw, RefreshCw, Search } from "lucide-react"
 import { listWarranty, warrantyErrorMessage, type Stage, type WarrantyPage } from "@/lib/api/warranty-client"
 import { useOrderInfos } from "@/lib/operator/warranty-order-info"
+import { ConfirmScheduleDialog } from "@/components/operator/hotline/hotline-forms"
 import { Avatar, StagePill, fmtDateTime, waitLabel } from "./warranty-ui"
 
 const PAGE_SIZE = 20
@@ -15,7 +16,7 @@ const TABS: { key: Tab; label: string }[] = [
   { key: "done", label: "Hoàn tất" },
   { key: "cancelled", label: "Đã hủy" },
 ]
-const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
 
 export function WarrantyList() {
   const [page, setPage] = useState(0) // chỉ số trang của giao diện (bắt đầu từ 0)
@@ -27,6 +28,14 @@ export function WarrantyList() {
   const [tabChosen, setTabChosen] = useState(false)
   const [q, setQ] = useState("")
   const [service, setService] = useState("")
+  const [confirmId, setConfirmId] = useState<string | null>(null)
+
+  // Tải lại danh sách khi có thao tác hotline thành công
+  useEffect(() => {
+    const reload = () => setTick((t) => t + 1)
+    window.addEventListener("warranty:changed", reload)
+    return () => window.removeEventListener("warranty:changed", reload)
+  }, [])
 
   useEffect(() => {
     const ctrl = new AbortController()
@@ -124,7 +133,7 @@ export function WarrantyList() {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1260px] table-fixed text-left text-sm">
+          <table className="w-full min-w-[1300px] table-fixed text-left text-sm">
             <colgroup>
               <col className="w-[110px]" />
               <col className="w-[210px]" />
@@ -133,7 +142,7 @@ export function WarrantyList() {
               <col />
               <col className="w-[150px]" />
               <col className="w-[150px]" />
-              <col className="w-[96px]" />
+              <col className="w-[140px]" />
             </colgroup>
             <thead className="bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
               <tr>
@@ -163,6 +172,7 @@ export function WarrantyList() {
                 const info = infoOf(w.orderId)
                 const techId = w.replacementTechId ?? w.originalTechId
                 const techName = info?.techName ?? null
+                const canConfirm = Boolean(w.scheduledAt) && (w.stage === "waiting" || w.stage === "processing")
                 return (
                   <tr key={w.id} className="transition hover:bg-orange-50/40">
                     <td className="px-4 py-4">
@@ -218,10 +228,17 @@ export function WarrantyList() {
                         </div>
                       ) : <span className="text-xs text-slate-400">—</span>}
                     </td>
-                    <td className="px-4 py-4 text-center">
-                      <Link href={`/operator/warranty/${encodeURIComponent(w.id)}`} className={`inline-flex h-9 w-full max-w-[84px] items-center justify-center rounded-lg text-xs font-semibold transition ${w.stage === "waiting" ? "bg-orange-500 text-white shadow-sm shadow-orange-500/20 hover:bg-orange-600" : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`}>
-                        {w.stage === "waiting" ? "Xử lý" : "Xem"}
-                      </Link>
+                    <td className="px-4 py-4">
+                      <div className="flex flex-col items-center gap-1.5">
+                        <Link href={`/operator/warranty/${encodeURIComponent(w.id)}`} className={`inline-flex h-9 w-full max-w-[120px] items-center justify-center rounded-lg text-xs font-semibold transition ${w.stage === "waiting" ? "bg-orange-500 text-white shadow-sm shadow-orange-500/20 hover:bg-orange-600" : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`}>
+                          {w.stage === "waiting" ? "Xử lý" : "Xem"}
+                        </Link>
+                        {canConfirm && (
+                          <button type="button" onClick={() => setConfirmId(String(w.id))} className="inline-flex h-8 w-full max-w-[120px] items-center justify-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-100">
+                            <CalendarCheck className="size-3.5" /> Xác nhận lịch
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 )
@@ -241,6 +258,8 @@ export function WarrantyList() {
           </div>
         )}
       </div>
+
+      {confirmId && <ConfirmScheduleDialog initialId={confirmId} onClose={() => setConfirmId(null)} />}
     </div>
   )
 }

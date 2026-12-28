@@ -73,9 +73,9 @@ export function toQueueOrder(o: Raw): QueueOrder | null {
   return {
     id,
     code: code ? (code.startsWith("#") ? code : `#${code}`) : `#${id}`,
-    title: str(o, ["title", "issue_title", "service_name", "category_name", "category.name", "description"]),
-    customerName: str(o, ["customer_name", "customer.full_name", "customer.name"]),
-    customerPhone: str(o, ["customer_phone", "customer.phone"]),
+    title: str(o, ["issue_description", "title", "issue_title", "service_name", "category_name", "category.name", "description"]),
+    customerName: str(o, ["contact_name", "customer_name", "customer.full_name", "customer.name"]),
+    customerPhone: str(o, ["contact_phone", "customer_phone", "customer.phone"]),
     address: str(o, ["address", "service_address", "address_text", "location.address"]),
     area: str(o, ["area", "district", "ward", "service_area", "location.district"]),
     createdAt: str(o, ["created_at"]),
@@ -121,7 +121,7 @@ export function toManualTech(o: Raw): ManualTech | null {
 }
 
 // ---------- Trạng thái lời mời với một thợ ----------
-export type InviteState = "none" | "waiting" | "declined" | "accepted"
+/*export type InviteState = "none" | "waiting" | "declined" | "accepted"
 
 // Suy ra từ danh sách báo giá của đơn (GET .../quotes, gồm cả từ chối và hết hạn).
 // TODO: đối chiếu giá trị status thật của báo giá/lời mời.
@@ -131,5 +131,26 @@ export function deriveInviteState(quotes: Raw[], techId: number, assumeSent: boo
   const sts = mine.map((q) => (str(q, ["status", "state"]) ?? "").toUpperCase())
   if (sts.some((s) => /SUBMIT|ACCEPT|QUOTED|SELECT/.test(s))) return "accepted"
   if (sts.every((s) => /REJECT|DECLIN|REFUS|EXPIRE|CANCEL/.test(s))) return "declined"
+  return "waiting"
+}*/
+
+
+// ---------- Trạng thái lời mời với một thợ ----------
+export type InviteState = "none" | "waiting" | "declined" | "expired" | "accepted"
+
+// Suy ra từ danh sách báo giá của đơn (GET .../quotes, gồm cả từ chối và hết hạn).
+export function deriveInviteState(quotes: Raw[], techId: number, assumeSent: boolean): InviteState {
+  const mine = quotes.filter((q) => num(q, ["technician_id", "technician.id"]) === techId)
+  if (mine.length === 0) return assumeSent ? "waiting" : "none"
+  const sts = mine.map((q) => (str(q, ["status", "state"]) ?? "").toUpperCase())
+
+  if (sts.some((s) => /SUBMIT|ACCEPT|QUOTED|SELECT/.test(s))) return "accepted"
+  // Ưu tiên nếu thợ có lời mời đang chờ phản hồi
+  if (sts.some((s) => /PENDING|INVIT|WAIT|SENT/.test(s))) return "waiting"
+  // Nếu tất cả đều hết hạn / bị hủy (chưa từng từ chối) -> cho phép mời lại
+  if (sts.every((s) => /EXPIRE|CANCEL/.test(s))) return "expired"
+  // Chỉ khóa khi thợ thực sự từ chối
+  if (sts.some((s) => /REJECT|DECLIN|REFUS/.test(s))) return "declined"
+
   return "waiting"
 }

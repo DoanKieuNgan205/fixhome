@@ -39,7 +39,7 @@ export async function POST(request: Request) {
 
   const response = NextResponse.json({ redirectTo: ROLE_HOME[appRole] })
 
-  setSessionCookies(response, tokens, Boolean(remember), appRole)
+  setSessionCookies(response, tokens, Boolean(remember), appRole, account.full_name)
 
   return response
 }

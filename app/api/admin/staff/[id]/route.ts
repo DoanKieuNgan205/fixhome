@@ -14,3 +14,15 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   }
   return proxy(`/admin/staff/${id}`, "PATCH", result.data)
 }
+
+type Ctx = { params: Promise<{ id: string }> }
+
+export async function GET(_: Request, { params }: Ctx) {
+  const { id } = await params
+  return proxy(`/admin/staff/${encodeURIComponent(id)}`, "GET")
+}
+
+export async function DELETE(_: Request, { params }: Ctx) {
+  const { id } = await params
+  return proxy(`/admin/staff/${encodeURIComponent(id)}`, "DELETE")
+}

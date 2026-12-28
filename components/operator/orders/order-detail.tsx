@@ -8,13 +8,14 @@ import { getOrder, listOrderHistory } from "@/lib/operator/order-read";
 import { fmtDateTime, formatVnd, scheduleLabel, techLabel, type Order } from "@/lib/operator/order-types";
 import { useAsync } from "@/components/operator/shared/use-async";
 import { useToast } from "@/components/operator/shared/use-toast";
+import { CancelOrderButton } from "./cancel-order-button";
 import { ManualInviteDialog } from "./manual-invite-dialog";
 import { MatchingPanel } from "./matching-panel";
 import { OrderNotesTab } from "./order-notes";
+import { OrderQuickActions } from "./order-quick-actions";
 import { OrderQuotesTab } from "./order-quotes";
 import { OrderStepper } from "./order-stepper";
 import { Card, Field, StatusPill, canManualAssign, isNoTechnician } from "./order-ui";
-import { OrderQuickActions } from "./order-quick-actions";
 
 type Tab = "info" | "quotes" | "history" | "notes";
 const TABS: { key: Tab; label: string }[] = [
@@ -52,23 +53,34 @@ function HistoryTab({ orderId }: { orderId: string }) {
   );
 }
 
-export function OrderDetail({ id }: { id: string }) {
+export function OrderDetail({
+  id,
+  readOnly = false,
+  basePath = "/operator/orders",
+}: {
+  id: string;
+  /** true: chỉ xem (dùng cho admin), ẩn mọi thao tác điều phối và ghi dữ liệu */
+  readOnly?: boolean;
+  basePath?: string;
+}) {
   const { show, node } = useToast();
   const { data: order, error, loading, reload } = useAsync((s) => getOrder(id, s), [id]);
   const [tab, setTab] = useState<Tab>("info");
   const [inviting, setInviting] = useState(false);
   const [matchingKey, setMatchingKey] = useState(0);
 
+  const tabs = readOnly ? TABS.filter((t) => t.key !== "notes") : TABS;
+
   const back = (
     <nav aria-label="Điều hướng" className="flex flex-wrap items-center gap-3 text-[13px]">
       <Link
-        href="/operator/orders"
+        href={basePath}
         className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold hover:bg-slate-50"
       >
         <ArrowLeft className="size-4" /> Quay lại danh sách
       </Link>
       <p className="text-slate-500">
-        <Link href="/operator/orders" className="hover:text-slate-800 hover:underline">Tất cả đơn hàng</Link>
+        <Link href={basePath} className="hover:text-slate-800 hover:underline">Tất cả đơn hàng</Link>
         <span className="mx-1.5">›</span>
         <span className="font-semibold text-slate-800">#{order?.code ?? id}</span>
       </p>
@@ -100,21 +112,47 @@ export function OrderDetail({ id }: { id: string }) {
 
   // Dùng mã trạng thái gốc của backend, không dùng order.status (đã gộp nhóm:
   // NO_TECHNICIAN_FOUND bị gộp vào "pending" nên vẫn hiện nút mời thợ).
-  const canInvite = canManualAssign(order.statusRaw); // backend chỉ nhận lời mời ở trạng thái này
+  const invitable = canManualAssign(order.statusRaw); // backend chỉ nhận lời mời ở trạng thái này
+  const canInvite = !readOnly && invitable;
   const noTechnician = isNoTechnician(order.statusRaw); // đã hết thời gian tìm thợ thủ công
-
+  // Có thay đổi báo giá chờ duyệt: đơn đang thực hiện và phiên bản báo giá mới hơn phiên bản đã duyệt
+  const quoteChange =
+    order.status === "running" &&
+    order.quoteRevision != null &&
+    order.quoteRevision > (order.approvedQuoteRevision ?? 0)
+      ? { revision: order.quoteRevision }
+      : null;
   return (
     <div className="grid content-start gap-4">
       {back}
 
-              <div className="flex flex-wrap items-center gap-2">
-          <OrderQuickActions
-            order={order}
-            onDone={(m) => {
-              show(m);
-              reload();
-            }}
-          />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h1 className="text-2xl font-bold text-slate-900">#{order.code}</h1>
+          <StatusPill status={order.status} raw={order.statusRaw} />
+          <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-blue-700">{order.service}</span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {!readOnly && (
+            <OrderQuickActions
+              order={order}
+              quoteChange={quoteChange}
+              onDone={(m) => {
+                show(m);
+                reload();
+              }}
+            />
+          )}
+          {!readOnly && (
+            <CancelOrderButton
+              order={order}
+              onDone={(m) => {
+                show(m);
+                reload();
+              }}
+            />
+          )}
           {canInvite && (
             <button
               type="button"
@@ -130,12 +168,14 @@ export function OrderDetail({ id }: { id: string }) {
             </span>
           )}
         </div>
+      </div>
+
       <Card><OrderStepper step={order.step} done={done} /></Card>
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="grid min-w-0 gap-4">
           <div role="tablist" className="flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1">
-            {TABS.map((t) => (
+            {tabs.map((t) => (
               <button
                 key={t.key}
                 role="tab"
@@ -224,8 +264,10 @@ export function OrderDetail({ id }: { id: string }) {
                 ) : (
                   <p className="py-6 text-center text-slate-500">
                     <b className="mb-1 block text-slate-800">Chưa có KTV nhận đơn</b>
-                    {canInvite
-                      ? "Bấm “Tìm thợ thủ công” để mời thợ báo giá."
+                    {invitable
+                      ? readOnly
+                        ? "Đơn đang chờ nhân viên vận hành tìm thợ thủ công."
+                        : "Bấm “Tìm thợ thủ công” để mời thợ báo giá."
                       : noTechnician
                         ? "Đã hết thời gian tìm thợ thủ công, đơn không còn nhận lời mời."
                         : "Đơn không có thông tin phân công."}
@@ -247,7 +289,7 @@ export function OrderDetail({ id }: { id: string }) {
 
           {tab === "quotes" && <OrderQuotesTab orderId={order.id} />}
           {tab === "history" && <HistoryTab orderId={order.id} />}
-          {tab === "notes" && <OrderNotesTab orderId={order.id} />}
+          {tab === "notes" && !readOnly && <OrderNotesTab orderId={order.id} />}
         </div>
 
         <aside className="grid gap-4">
@@ -271,17 +313,20 @@ export function OrderDetail({ id }: { id: string }) {
         </aside>
       </div>
 
-      <ManualInviteDialog
-        key={inviting ? order.id : "closed"}
-        target={inviting && canInvite ? { id: order.id, code: order.code, address: order.address } : null}
-        onClose={() => setInviting(false)}
-        onSent={(msg) => {
-          setInviting(false);
-          setMatchingKey((k) => k + 1);
-          reload();
-          show(msg);
-        }}
-      />
+      {!readOnly && (
+        <ManualInviteDialog
+          key={inviting ? order.id : "closed"}
+          target={inviting && canInvite ? { id: order.id, code: order.code, address: order.address } : null}
+          onClose={() => setInviting(false)}
+          onSent={(msg) => {
+            setInviting(false);
+            setMatchingKey((k) => k + 1);
+            reload();
+            show(msg);
+          }}
+          onExpired={reload}
+        />
+      )}
       {node}
     </div>
   );

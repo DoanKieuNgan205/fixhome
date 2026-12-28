@@ -24,11 +24,15 @@ export async function getManualQueue(page = 1, pageSize = 20) {
 //    (đã hết hạn -> NO_TECHNICIAN_FOUND, đã có thợ, đã hủy...)
 export async function getDispatchOrder(id: number) {
   const raw = await backendGet<unknown>(`/operator/repair-orders/${encodeURIComponent(String(id))}`)
-  const order = isObj(raw) ? toQueueOrder(raw) : null
+  if (!isObj(raw)) throw new Error("NOT_FOUND")
+
+  // Phản hồi chi tiết bọc đơn trong khóa `order`; vẫn chấp nhận dạng phẳng.
+  const inner = isObj(raw.order) ? (raw.order as Record<string, unknown>) : (raw as Record<string, unknown>)
+
+  const order = toQueueOrder(inner)
   if (!order) throw new Error("NOT_FOUND")
 
-  const r = raw as Record<string, unknown>
-  const status = String(r.status ?? r.orderStatus ?? r.order_status ?? "")
+  const status = String(inner.status ?? inner.orderStatus ?? inner.order_status ?? "")
   if (!MANUAL_ASSIGNABLE.has(status)) throw new Error("NOT_ASSIGNABLE")
 
   return order

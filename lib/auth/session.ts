@@ -19,6 +19,7 @@ export function setSessionCookies(
   tokens: SessionTokens,
   remember: boolean,
   role?: AppRole,
+  name?: string,
 ) {
   const keep = remember ? { maxAge: 60 * 60 * 24 * 30 } : {}
   response.cookies.set(COOKIE.access, tokens.access_token, {
@@ -28,6 +29,7 @@ export function setSessionCookies(
   response.cookies.set(COOKIE.refresh, tokens.refresh_token, { ...cookieOptions, ...keep })
   response.cookies.set(COOKIE.remember, remember ? "1" : "0", { ...cookieOptions, ...keep })
   if (role) response.cookies.set(COOKIE.role, role, { ...cookieOptions, ...keep })
+  if (name) response.cookies.set(COOKIE.name, name, { ...cookieOptions, ...keep })
 }
 
 export function clearSessionCookies(response: NextResponse) {

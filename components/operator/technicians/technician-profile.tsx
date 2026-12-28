@@ -11,6 +11,7 @@ import {
 } from "@/lib/admin/technician-detail-utils"
 import { verifyTechnician } from "@/lib/api/operator-technicians-client"
 import { Avatar, ReviewDialog } from "../shared/review-ui"
+import { SpecialtyCard } from "./specialty-card"
 
 export function TechnicianProfile({ tech }: { tech: TechnicianDetail }) {
   const router = useRouter()
@@ -87,7 +88,7 @@ export function TechnicianProfile({ tech }: { tech: TechnicianDetail }) {
       </section>
 
       <InfoTab t={tech} />
-
+      <SpecialtyCard technicianId={Number(tech.id)} />
       {mode && <ReviewDialog mode={mode} title={tech.name} onConfirm={confirm} onClose={() => setMode(null)} />}
     </div>
   )

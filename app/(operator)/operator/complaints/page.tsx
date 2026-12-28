@@ -3,6 +3,7 @@ import { Suspense } from "react"
 import { connection } from "next/server"
 import { PageSkeleton } from "@/components/shared/skeletons"
 import { ComplaintListView, type ListQuery } from "@/components/operator/complaints/complaint-list"
+import { HotlineComplaint } from "@/components/operator/hotline/hotline-forms"
 import { getComplaints, type ComplaintQuery } from "@/lib/operator/complaint-read"
 import { ME } from "@/lib/operator/mock-support"
 import type { ComplaintTab } from "@/lib/operator/complaint-types"
@@ -15,9 +16,12 @@ export const metadata = { title: "Khiếu nại" }
 
 export default function Page({ searchParams }: { searchParams: Promise<SP> }) {
   return (
-    <Suspense fallback={<PageSkeleton stats={0} columns={6} label="Đang tải khiếu nại…" />}>
-      <Data searchParams={searchParams} />
-    </Suspense>
+    <div className="space-y-5">
+      <HotlineComplaint />
+      <Suspense fallback={<PageSkeleton stats={0} columns={6} label="Đang tải khiếu nại…" />}>
+        <Data searchParams={searchParams} />
+      </Suspense>
+    </div>
   )
 }
 

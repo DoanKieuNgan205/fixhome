@@ -9,6 +9,7 @@ import {
 } from "lucide-react"
 import { initials } from "@/lib/admin/customer-utils"
 import type { TechnicianRow } from "@/lib/admin/technician-utils"
+import { TechnicianLockDialog } from "./technician-lock-dialog"
 
 type Tab = "all" | "active" | "locked"
 
@@ -48,6 +49,7 @@ export function TechnicianManager({ list, stats, query }: Props) {
   const pathname = usePathname()
   const [pending, startTransition] = useTransition()
   const [keyword, setKeyword] = useState(query.q)
+  const [lockTarget, setLockTarget] = useState<TechnicianRow | null>(null)
 
   // Đổi tab / từ khóa / trang / số dòng = đổi URL, server tự lấy dữ liệu mới
   function go(patch: Partial<{ tab: Tab; q: string; page: number; size: number }>) {
@@ -76,13 +78,7 @@ export function TechnicianManager({ list, stats, query }: Props) {
   const start = (current - 1) * query.pageSize
 
   function toggleLock(t: TechnicianRow) {
-    const locking = t.status !== "locked"
-    const ok = window.confirm(
-      locking ? `Khóa tài khoản của "${t.name}"?` : `Mở khóa tài khoản của "${t.name}"?`,
-    )
-    if (!ok) return
-    // TODO: chờ backend có API khóa / mở khóa KTV. Khi có: gọi qua proxy() rồi router.refresh()
-    window.alert("Chức năng khóa / mở khóa đang chờ backend cung cấp API.")
+    setLockTarget(t)
   }
 
   function resetPassword(t: TechnicianRow) {
@@ -427,6 +423,18 @@ export function TechnicianManager({ list, stats, query }: Props) {
           </div>
         </div>
       </section>
+      {lockTarget && (
+        <TechnicianLockDialog
+          id={String(lockTarget.id)}
+          name={lockTarget.name}
+          locking={lockTarget.status !== "locked"}
+          onClose={() => setLockTarget(null)}
+          onDone={() => {
+            setLockTarget(null)
+            router.refresh()
+          }}
+        />
+      )}
     </div>
   )
 }

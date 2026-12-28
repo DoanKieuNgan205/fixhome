@@ -5,7 +5,7 @@ import { useState, useTransition } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import {
   ChevronDown, ChevronLeft, ChevronRight, Download, Eye, KeyRound, Lock,
-  Search, ShieldAlert, ShieldCheck, SlidersHorizontal, Users, X,
+  Search, ShieldCheck, SlidersHorizontal, Users, X,
 } from "lucide-react"
 import type { ApiCustomer, Paginated } from "@/lib/api/types"
 import {
@@ -159,20 +159,13 @@ export function CustomerManager({ data, stats, filters }: Props) {
       )}
 
       {/* Thống kê (đếm từ API danh sách) */}
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2">
         <StatCard label="TỔNG KHÁCH HÀNG" value={fmt(stats.total)} icon={Users} tone="bg-orange-50 text-cta" />
         <StatCard
           label="ĐANG HOẠT ĐỘNG"
           value={fmt(stats.active)}
           icon={ShieldCheck}
           tone="bg-emerald-50 text-emerald-600"
-        />
-        <StatCard
-          label="ĐÃ KHÓA TÀI KHOẢN"
-          value={fmt(stats.locked)}
-          icon={ShieldAlert}
-          tone="bg-red-50 text-red-500"
-          valueClass="text-red-600"
         />
       </div>
 

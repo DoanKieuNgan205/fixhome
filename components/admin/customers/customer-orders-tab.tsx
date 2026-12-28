@@ -89,7 +89,7 @@ export function CustomerOrdersTab({ orders }: { orders: Order[] }) {
     <section className="rounded-xl border border-line bg-white p-5 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 border-l-4 border-cta pl-2 text-sm font-bold text-ink">
-          Lịch sử đơn dịch vụ HomeFix
+          Lịch sử đơn dịch vụ FixHome
           <span className="rounded-full bg-field px-2 py-0.5 text-[11px] font-medium text-body">
             {orders.length} đơn
           </span>

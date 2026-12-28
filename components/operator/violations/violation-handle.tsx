@@ -98,7 +98,7 @@ export function ViolationHandle({ v, author = "Trần Minh Đức" }: { v: Viola
           {done.mode === "permanent"
             ? `Tài khoản ${v.techName} (${v.techCode}) đã bị khóa vĩnh viễn.`
             : `Tài khoản ${v.techName} (${v.techCode}) bị tạm khóa đến ${done.until}.`}
-          {notify && " Thông báo và văn bản xử lý sẽ được gửi qua App HomeFix Partner."}
+          {notify && " Thông báo và văn bản xử lý sẽ được gửi qua App FixHome Partner."}
         </p>
         <Link href="/operator/technician-violations" className="mt-5 inline-block h-9 rounded-lg bg-cta px-5 py-2 text-xs font-semibold text-white hover:brightness-95">
           Về danh sách vi phạm
@@ -257,7 +257,7 @@ export function ViolationHandle({ v, author = "Trần Minh Đức" }: { v: Viola
         </div>
         <label className="mt-3 flex items-center gap-2 text-xs text-ink">
           <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} className="size-4 accent-orange-500" />
-          Gửi thông báo & văn bản xử lý cho KTV qua App HomeFix Partner
+          Gửi thông báo & văn bản xử lý cho KTV qua App FixHome Partner
         </label>
       </Section>
 

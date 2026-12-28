@@ -339,6 +339,8 @@ function toOrder(raw: unknown): Order {
     techPhone:
       str(root, "technician.phone", "assignment.technicianPhone", "assignedTechnician.phone") ?? str(o, "technicianPhone"),
     price: num(o, "finalAmount", "totalAmount"),
+    quoteRevision: num(root, "quoteRevision") ?? num(o, "quoteRevision"),
+    approvedQuoteRevision: num(root, "approvedQuoteRevision") ?? num(o, "approvedQuoteRevision"),
     media: [...arr(root, "media", "images", "attachments"), ...arr(o, "media", "images", "attachments")]
       .map(toMedia)
       .filter((m): m is OrderMedia => m !== null),

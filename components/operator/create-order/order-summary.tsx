@@ -90,7 +90,7 @@ export function OrderSummary({ step, draft, canContinue, onBack, onNext, onCance
             </p>
             <p className="flex items-center justify-between">
               <span className="flex items-center gap-1.5"><ShieldCheck className="size-3" /> Bảo hành hoàn tiền</span>
-              <b className="text-emerald-600">Tiêu chuẩn HomeFix</b>
+              <b className="text-emerald-600">Tiêu chuẩn FixHome</b>
             </p>
           </div>
         </div>

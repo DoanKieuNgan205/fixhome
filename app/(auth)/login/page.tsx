@@ -1,27 +1,3 @@
-/*"use client"
-
-import { useState } from "react"
-import Image from "next/image"
-import { useRouter } from "next/navigation"
-import { ArrowRight, Eye, EyeOff, IdCard, KeyRound, Wrench } from "lucide-react"
-import { Plus_Jakarta_Sans } from "next/font/google"
-import { LangToggle } from "@/components/shared/lang-toggle"
-
-const font = Plus_Jakarta_Sans({ subsets: ["latin", "vietnamese"] })
-
-type Role = "admin" | "operator"
-
-export default function LoginPage() {
-  const router = useRouter()
-  const [role, setRole] = useState<Role>("operator")
-  const [showPassword, setShowPassword] = useState(false)
-
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    // TODO: gọi API đăng nhập, lưu token, vai trò lấy từ backend trả về
-    router.push(role === "admin" ? "/admin" : "/operator")
-  }*/
-
 "use client"
 
 import { useEffect, useState } from "react"
@@ -37,10 +13,6 @@ import { AlertCircle, ArrowRight, CheckCircle2, Eye, EyeOff, IdCard, KeyRound, L
 import type { TranslationKey } from "@/lib/i18n/dictionary"
 
 const font = Plus_Jakarta_Sans({ subsets: ["latin", "vietnamese"] })
-
-/*export default function LoginPage() {
-  const router = useRouter()
-  const [showPassword, setShowPassword] = useState(false)*/
 
 const ERROR_KEYS: Record<string, TranslationKey> = {
   INVALID_CREDENTIALS: "login.err.invalid",

@@ -65,9 +65,26 @@ export async function getDeviceType(id: number): Promise<DeviceType | null> {
   }
 }
 
+type DeviceTypePage = { content: DeviceType[]; total_pages: number }
+
+// GET /admin/catalog/device-types (page bắt đầu từ 0)
+export async function getAllDeviceTypes(): Promise<DeviceType[]> {
+  const all: DeviceType[] = []
+  let page = 0
+  let totalPages = 1
+  do {
+    const res = await adminGet<DeviceTypePage>(`/device-types?page=${page}&size=100`)
+    all.push(...res.content)
+    totalPages = res.total_pages
+    page++
+  } while (page < totalPages)
+  return all
+}
+
 export async function getCatalog(): Promise<CategoryWithDevices[]> {
-  const categories = await getCategories()
-  return Promise.all(
-    categories.map(async (c) => ({ ...c, device_types: await getDeviceTypes(c.id) })),
-  )
+  const [categories, devices] = await Promise.all([getCategories(), getAllDeviceTypes()])
+  return categories.map((c) => ({
+    ...c,
+    device_types: devices.filter((d) => d.category_id === c.id),
+  }))
 }
