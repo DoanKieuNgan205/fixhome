@@ -4,7 +4,7 @@ export type UiStatus = "active" | "inactive" | "locked"
 export const STATUS_PARAM: Record<UiStatus, string> = {
   active: "active",
   inactive: "inactive",
-  locked: "locked",
+  locked: "suspended",
 }
 
 const LOCKED_VALUES = ["LOCKED", "BLOCKED", "BANNED", "SUSPENDED", "DISABLED"]

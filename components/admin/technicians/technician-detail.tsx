@@ -1,12 +1,15 @@
 "use client"
 
 import Link from "next/link"
+import { useParams, useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import { ArrowLeft, Lock, LockOpen, Send } from "lucide-react"
 import { initials } from "@/lib/admin/customer-utils"
 import {
   verificationLabel, verificationTone, type TechnicianDetail,
 } from "@/lib/admin/technician-detail-utils"
+import { DebtTab, PerformanceTab } from "./technician-extra-tabs"
+import { TechnicianLockDialog } from "./technician-lock-dialog"
 import { AccountTab, InfoTab, PendingTab, dmyHm } from "./technician-tabs"
 
 type TabKey = "info" | "performance" | "orders" | "reviews" | "wallet" | "account"
@@ -21,27 +24,27 @@ const TABS: { key: TabKey; label: string }[] = [
 ]
 
 export function TechnicianDetailView({ tech }: { tech: TechnicianDetail }) {
+  const router = useRouter()
+  const { id } = useParams<{ id: string }>()
   const [tab, setTab] = useState<TabKey>("info")
   const [notice, setNotice] = useState("")
+  const [lockOpen, setLockOpen] = useState(false)
   const locked = tech.status === "locked"
 
   // Thông báo tự tắt sau 4 giây
   useEffect(() => {
     if (!notice) return
-    const id = setTimeout(() => setNotice(""), 4000)
-    return () => clearTimeout(id)
+    const t = setTimeout(() => setNotice(""), 4000)
+    return () => clearTimeout(t)
   }, [notice])
 
-  // TODO: các thao tác dưới đây chờ backend có API. Khi có: gọi qua proxy() rồi router.refresh()
+  // TODO: đặt lại mật khẩu và thu hồi phiên chờ backend có API
   function pending() {
     setNotice("Chức năng này đang chờ backend cung cấp API.")
   }
 
   function toggleLock() {
-    const ok = window.confirm(
-      locked ? `Mở khóa tài khoản của "${tech.name}"?` : `Khóa tài khoản của "${tech.name}"?`,
-    )
-    if (ok) pending()
+    setLockOpen(true)
   }
 
   function resetPassword() {
@@ -135,21 +138,14 @@ export function TechnicianDetailView({ tech }: { tech: TechnicianDetail }) {
         {/* Nội dung tab */}
         <div>
           {tab === "info" && <InfoTab t={tech} />}
-          {tab === "performance" && (
-            <PendingTab
-              title="Hiệu suất vận hành & Tỷ lệ hủy"
-              need="Cần API thống kê: tổng đơn hoàn thành, tỷ lệ hoàn thành, tỷ lệ hủy theo tuần và lý do KTV hủy."
-            />
-          )}
+          {tab === "performance" && <PerformanceTab />}
           {tab === "orders" && (
             <PendingTab title="Đơn dịch vụ gần đây" need="Cần API danh sách đơn hàng của KTV." />
           )}
           {tab === "reviews" && (
             <PendingTab title="Đánh giá & Nhận xét từ khách hàng" need="Cần API đánh giá của KTV." />
           )}
-          {tab === "wallet" && (
-            <PendingTab title="Công nợ & ví" need="Cần API ví, công nợ và lịch sử giao dịch của KTV." />
-          )}
+          {tab === "wallet" && <DebtTab />}
           {tab === "account" && (
             <AccountTab
               t={tech}
@@ -193,6 +189,20 @@ export function TechnicianDetailView({ tech }: { tech: TechnicianDetail }) {
           </section>
         </aside>
       </div>
+
+      {lockOpen && (
+        <TechnicianLockDialog
+          id={id}
+          name={tech.name}
+          locking={!locked}
+          onClose={() => setLockOpen(false)}
+          onDone={() => {
+            setLockOpen(false)
+            setNotice(locked ? "Đã mở khóa tài khoản kỹ thuật viên." : "Đã khóa tài khoản kỹ thuật viên.")
+            router.refresh()
+          }}
+        />
+      )}
     </div>
   )
 }

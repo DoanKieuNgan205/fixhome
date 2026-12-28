@@ -23,6 +23,7 @@ export function useOperatorManagement({ initialMode, initialOperator }: Operator
     q: keyword.trim() || undefined,
     status: tab === "all" ? undefined : tab,
   })
+  const suspended = useStaffList({ page: 1, page_size: 1, status: "suspended" })
   const rows = list.data?.items.map(toOperator) ?? []
 
   function resetFilters() {
@@ -46,10 +47,11 @@ export function useOperatorManagement({ initialMode, initialOperator }: Operator
     setPage(1)
   }
 
-  function saveOperator() {
-    setNotice("Đã cập nhật thông tin nhân viên.")
+  function saveOperator(message = "Đã cập nhật thông tin nhân viên.") {
+    setNotice(message)
     setAction(null)
     list.retry()
+    suspended.retry()
   }
 
   function handleCreated(staff: Staff) {
@@ -77,5 +79,6 @@ export function useOperatorManagement({ initialMode, initialOperator }: Operator
     filters: { keyword }, changeFilter, resetFilters,
     setPage, changePageSize,
     action, setAction, notice, setNotice, saveOperator, confirmAction, handleCreated,
+    suspendedTotal: suspended.data?.total_items,
   }
 }

@@ -103,7 +103,7 @@ function EnableDialog({ area, onClose, onDone }: Omit<Props, "mode">) {
                 <p className="mb-1 text-[11px] font-semibold not-italic uppercase text-muted">
                   Bản xem trước tin gửi {channel === "app" && <span className="ml-2 normal-case text-emerald-600">Tiết kiệm 100% chi phí gửi app</span>}
                 </p>
-                “Dịch vụ sửa chữa tại nhà HomeFix đã chính thức có mặt tại {area.name}. Đặt lịch thợ ngay hôm nay!”
+                “Dịch vụ sửa chữa tại nhà FixHome đã chính thức có mặt tại {area.name}. Đặt lịch thợ ngay hôm nay!”
               </div>
             </>
           )}

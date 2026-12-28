@@ -17,15 +17,26 @@ export interface InviteTarget {
 const RADIUS_OPTIONS = [3, 5, 10, 20];
 const input = "w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[13px] font-normal outline-none focus:border-blue-500";
 
+const EXPIRED_MSG =
+  "Đơn không còn ở trạng thái chờ tìm thợ thủ công, có thể đã hết hạn. Danh sách đang được làm mới.";
+
+function looksExpired(e: unknown) {
+  const o = e as { status?: number; code?: string; message?: string } | null;
+  const text = `${o?.code ?? ""} ${o?.message ?? ""}`;
+  return o?.status === 404 || o?.status === 409 || /NOT_FOUND|CONFLICT|\b404\b|\b409\b/i.test(text);
+}
+
 /** Dùng với key={target?.id} ở nơi gọi để state được đặt lại cho mỗi đơn. */
 export function ManualInviteDialog({
   target,
   onClose,
   onSent,
+  onExpired,
 }: {
   target: InviteTarget | null;
   onClose: () => void;
   onSent: (message: string) => void;
+  onExpired?: () => void;
 }) {
   const [keyword, setKeyword] = useState("");
   const [radius, setRadius] = useState(5);
@@ -36,8 +47,19 @@ export function ManualInviteDialog({
   const [confirmed, setConfirmed] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  const [expired, setExpired] = useState(false);
 
   const orderId = target?.id;
+
+  const handleError = (e: unknown) => {
+    if (looksExpired(e)) {
+      setExpired(true);
+      setError(EXPIRED_MSG);
+      onExpired?.();
+    } else {
+      setError(orderErrorMessage(e));
+    }
+  };
 
   const search = async (kw: string, r: number) => {
     if (!orderId) return;
@@ -48,7 +70,7 @@ export function ManualInviteDialog({
       setResults(list);
       setSelected(null);
     } catch (e) {
-      setError(orderErrorMessage(e));
+      handleError(e);
     } finally {
       setSearching(false);
     }
@@ -75,7 +97,7 @@ export function ManualInviteDialog({
       const name = results?.find((t) => t.id === selected)?.name ?? "thợ";
       onSent(`Đã gửi lời mời báo giá đơn #${target?.code} tới ${name}`);
     } catch (e) {
-      setError(orderErrorMessage(e));
+      handleError(e);
     } finally {
       setSending(false);
     }
@@ -104,7 +126,7 @@ export function ManualInviteDialog({
               {RADIUS_OPTIONS.map((r) => <option key={r} value={r}>{r} km</option>)}
             </select>
           </label>
-          <button type="submit" disabled={searching} className="h-9 rounded-lg bg-blue-600 px-4 text-[13px] font-semibold text-white hover:bg-blue-700 disabled:opacity-60">
+          <button type="submit" disabled={searching || expired} className="h-9 rounded-lg bg-blue-600 px-4 text-[13px] font-semibold text-white hover:bg-blue-700 disabled:opacity-60">
             {searching ? "Đang tìm…" : "Tìm thợ"}
           </button>
         </form>
@@ -146,7 +168,11 @@ export function ManualInviteDialog({
           Tôi đã trao đổi với thợ qua điện thoại và thợ đồng ý nhận lời mời báo giá.
         </label>
 
-        {error && <p className="text-xs text-red-600">{error}</p>}
+        {error && (
+          <p role="alert" className={`rounded-lg px-3 py-2 text-xs ${expired ? "border border-amber-200 bg-amber-50 text-amber-800" : "text-red-600"}`}>
+            {error}
+          </p>
+        )}
 
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className="rounded-lg border border-slate-200 px-4 py-2 text-[13px] font-semibold hover:bg-slate-50">
@@ -155,7 +181,7 @@ export function ManualInviteDialog({
           <button
             type="button"
             onClick={send}
-            disabled={!selected || sending}
+            disabled={!selected || sending || expired}
             className="rounded-lg bg-orange-500 px-4 py-2 text-[13px] font-semibold text-white hover:bg-orange-600 disabled:opacity-50"
           >
             {sending ? "Đang gửi…" : "Gửi lời mời"}

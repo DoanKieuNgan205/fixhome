@@ -43,14 +43,23 @@ async function Data({ sp }: { sp: SP }) {
   }
 }
 
-export default async function OperatorTechniciansPage({ searchParams }: { searchParams: Promise<SP> }) {
+type Props = { searchParams: Promise<SP> }
+
+const skeleton = <PageSkeleton stats={3} columns={7} label="Đang tải danh sách kỹ thuật viên…" />
+
+async function Content({ searchParams }: Props) {
   const sp = await searchParams
   return (
-    <Suspense
-      key={JSON.stringify(sp)}
-      fallback={<PageSkeleton stats={3} columns={7} label="Đang tải danh sách kỹ thuật viên…" />}
-    >
+    <Suspense key={JSON.stringify(sp)} fallback={skeleton}>
       <Data sp={sp} />
+    </Suspense>
+  )
+}
+
+export default function OperatorTechniciansPage({ searchParams }: Props) {
+  return (
+    <Suspense fallback={skeleton}>
+      <Content searchParams={searchParams} />
     </Suspense>
   )
 }

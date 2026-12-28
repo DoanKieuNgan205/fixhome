@@ -120,7 +120,7 @@ export function getTechnicianDetail(id: string): TechnicianDetail | null {
 
   return {
     ...t,
-    email: sample ? "cuong.tran@homefix.vn" : `${slug(t.name)}@homefix.vn`,
+    email: sample ? "cuong.tran@fixhome.vn" : `${slug(t.name)}@fixhome.vn`,
     address: sample
       ? "Số 42 Ngõ 175 Cầu Giấy, Dịch Vọng, Cầu Giấy, Hà Nội"
       : `Số ${(n % 90) + 1} ngõ ${(n % 50) + 1}, ${t.district}, Hà Nội`,

@@ -72,7 +72,7 @@ export function StepCustomer({ draft, patch }: StepProps) {
         </div>
       )}
 
-      <Section no="3.1" title="Thông tin khách hàng" right={<span className="text-[11px] text-muted">Tra cứu tự động CRM HomeFix</span>}>
+      <Section no="3.1" title="Thông tin khách hàng" right={<span className="text-[11px] text-muted">Tra cứu tự động CRM FixHome</span>}>
         <div className="grid gap-4 md:grid-cols-2">
           <div>
             <label htmlFor="phone" className="mb-1.5 block text-xs font-semibold text-ink">

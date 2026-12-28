@@ -41,8 +41,6 @@ export function toTechnicianDetail(a: ApiTechnician): TechnicianDetail {
     avatarUrl: p?.avatar_url ?? null,
     phone: a.phone,
     email: a.email,
-    //status: a.status.toLowerCase() === "active" ? "active" : "locked",
-    //statusRaw: a.status,
     status: (a.status ?? "").toLowerCase() === "active" ? "active" : "locked",
     statusRaw: a.status ?? "",
     available: a.is_available,
@@ -55,7 +53,7 @@ export function toTechnicianDetail(a: ApiTechnician): TechnicianDetail {
     address: p?.current_address ?? null,
     wardCode: p?.current_ward_code ?? null,
     emergencyName: p?.emergency_contact_name ?? null,
-    emergencyRelationship: p?.emergency_contact_relationship ?? null,
+    emergencyRelationship: relationshipLabel(p?.emergency_contact_relationship),
     emergencyPhone: p?.emergency_contact_phone ?? null,
     identityMedia: (p?.identity_media ?? []).map((m) => ({
       id: m.id,
@@ -91,4 +89,13 @@ export function genderLabel(g: string | null) {
   if (k === "FEMALE") return "Nữ"
   if (k === "OTHER") return "Khác"
   return g
+}
+
+export function relationshipLabel(v: string | null | undefined) {
+  if (!v) return null
+  const labels: Record<string, string> = {
+    SPOUSE: "Vợ/Chồng", PARENT: "Cha/Mẹ", SIBLING: "Anh/Chị/Em",
+    CHILD: "Con", RELATIVE: "Họ hàng", FRIEND: "Bạn bè", OTHER: "Khác",
+  }
+  return labels[v.toUpperCase()] ?? v
 }

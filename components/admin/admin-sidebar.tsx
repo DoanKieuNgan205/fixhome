@@ -5,9 +5,16 @@ import { usePathname } from "next/navigation"
 import { Briefcase } from "lucide-react"
 import { adminMenu } from "@/lib/admin/menu"
 import { LogoutButton } from "@/components/shared/logout-button"
+import { initials } from "@/lib/admin/customer-utils"
+import { useCurrentUser } from "@/components/shared/current-user"
+import { useTr } from "@/lib/i18n/use-tr"
+
+const tr = useTr()
 
 export function AdminSidebar() {
   const pathname = usePathname()
+  const me = useCurrentUser()
+  const meName = me?.name?.trim() || "Tài khoản"
 
   return (
     <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-navy text-slate-300 md:flex">
@@ -56,10 +63,10 @@ export function AdminSidebar() {
       <div className="p-3">
         <div className="flex items-center gap-3 rounded-lg border border-white/10 bg-white/5 p-3">
           <div className="flex size-9 items-center justify-center rounded-full bg-amber-700 text-xs font-semibold text-white">
-            NT
+            {initials(meName)}
           </div>
           <div className="min-w-0 flex-1">
-            <div className="truncate text-sm font-medium text-white">Nguyễn Minh Tuấn</div>
+            <div className="truncate text-sm font-medium text-white">{meName}</div>
             <div className="text-[11px] text-slate-400">Quản trị viên</div>
           </div>
           <LogoutButton />

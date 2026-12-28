@@ -45,12 +45,9 @@ export async function getTechnicianStats() {
   const count = async (status?: TechStatus) =>
     (await getTechnicians({ pageSize: 1, status })).total_items
 
-  const results = await Promise.allSettled([count(), count("active"), count("locked")])
-  results.forEach((r, i) => {
-    if (r.status === "rejected") {
-      console.error("[getTechnicianStats]", ["total", "active", "locked"][i], r.reason)
-    }
-  })
-  const val = (r: PromiseSettledResult<number>) => (r.status === "fulfilled" ? r.value : null)
-  return { total: val(results[0]), active: val(results[1]), locked: val(results[2]) }
+  const [all, locked] = await Promise.allSettled([count(), count("locked")])
+  const total = all.status === "fulfilled" ? all.value : null
+  const lockedCount = locked.status === "fulfilled" ? locked.value : null
+  const active = total !== null && lockedCount !== null ? total - lockedCount : null
+  return { total, active, locked: lockedCount }
 }

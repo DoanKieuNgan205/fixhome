@@ -14,7 +14,7 @@ export const adminMenu = [
       { title: "Quản lý đơn hàng", href: "/admin/orders", icon: ClipboardList },
       { title: "Danh mục dịch vụ", href: "/admin/services", icon: Tags },
       { title: "Khu vực hoạt động", href: "/admin/areas", icon: Map },
-      { title: "Quy tắc phân công tự động", href: "/admin/dispatch-rules", icon: Workflow },
+      //{ title: "Quy tắc phân công tự động", href: "/admin/dispatch-rules", icon: Workflow },
     ],
   },
   {
@@ -23,7 +23,7 @@ export const adminMenu = [
       { title: "Khách hàng", href: "/admin/customers", icon: Users },
       { title: "Kỹ thuật viên", href: "/admin/technicians", icon: Wrench },
       { title: "Nhân viên vận hành", href: "/admin/operators", icon: Headset },
-      { title: "Phân quyền", href: "/admin/roles", icon: ShieldCheck },
+      //{ title: "Phân quyền", href: "/admin/roles", icon: ShieldCheck },
     ],
   },
   {

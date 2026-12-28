@@ -3,6 +3,7 @@ import { connection } from "next/server"
 import { TechnicianManager } from "@/components/admin/technicians/technician-manager"
 import { PageSkeleton } from "@/components/shared/skeletons"
 import { getTechnicians, getTechnicianStats, type TechStatus } from "@/lib/api/technicians-read"
+import { backendGet } from "@/lib/api/backend-get"
 
 type SP = { page?: string; size?: string; q?: string; tab?: string }
 
@@ -22,6 +23,17 @@ async function TechnicianData({ searchParams }: { searchParams: Promise<SP> }) {
       getTechnicians({ page, pageSize, q, status }),
       getTechnicianStats(),
     ])
+    if (list.items.length) {
+      const qs = new URLSearchParams({ start: "2020-01-01T00:00:00Z", end: new Date().toISOString() })
+      list.items.forEach((t) => qs.append("ids", t.id))
+      const ratings = await backendGet<{ technicianId: number; count: number; average: number }[]>(
+        `/admin/technician-metrics/ratings?${qs}`,
+      ).catch(() => [])
+      list.items = list.items.map((t) => {
+        const r = ratings.find((x) => String(x.technicianId) === t.id)
+        return r ? { ...t, reviews: r.count, rating: r.count ? r.average : null } : t
+      })
+    }
     return (
       <TechnicianManager
         list={list}

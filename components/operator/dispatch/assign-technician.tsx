@@ -11,6 +11,7 @@ import {
   deriveInviteState, isUrgent, listOf,
   type InviteState, type QueueOrder,
 } from "@/lib/operator/repair-order-mappers"
+import { EndAssignmentButton } from "./end-assignment-button"
 
 type Phase = InviteState | "sending"
 
@@ -85,7 +86,7 @@ export function AssignTechnician({ order }: { order: QueueOrder }) {
   const [avail, setAvail] = useState<"all" | "on" | "off">("all")
 
   const [techs, setTechs] = useState<Tech[]>([])
-  const [rawTechs, setRawTechs] = useState<unknown>(null)
+  //const [rawTechs, setRawTechs] = useState<unknown>(null)
   const [loading, setLoading] = useState(true)
   const [listError, setListError] = useState("")
 
@@ -113,7 +114,7 @@ export function AssignTechnician({ order }: { order: QueueOrder }) {
           page_size: 50,
         })
         if (!alive) return
-        setRawTechs(raw)
+        //setRawTechs(raw)
         setTechs(listOf(raw).map(toTech).filter((x): x is Tech => x !== null))
       } catch (e) {
         if (alive) setListError(repairOrderErrorMessage(e))
@@ -235,7 +236,6 @@ export function AssignTechnician({ order }: { order: QueueOrder }) {
             </div>
           </div>
         </div>
-        <RawDump label="Dữ liệu thô của đơn (để đối chiếu)" data={order.raw} />
       </section>
 
       <div className="grid items-start gap-5 xl:grid-cols-[1fr_340px]">
@@ -337,7 +337,6 @@ export function AssignTechnician({ order }: { order: QueueOrder }) {
           </ul>
 
           <p className="mt-4 text-[11px] text-muted">Trạng thái sẵn sàng không đồng nghĩa với việc thợ đã nhận đơn.</p>
-          <RawDump label="Dữ liệu thô danh sách thợ (để đối chiếu)" data={rawTechs} />
         </section>
 
         {/* Xác nhận gán thợ */}
@@ -414,6 +413,12 @@ export function AssignTechnician({ order }: { order: QueueOrder }) {
             )}
 
             <div className="mt-4 border-t border-line pt-4">
+              {phase === "expired" && (
+                <p className="mb-2.5 rounded-lg bg-amber-50 p-2.5 text-xs text-amber-700">
+                  Lời mời tự động trước đó đã hết hạn. Bạn có thể gửi lại lời mời thủ công cho thợ này.
+                </p>
+              )}
+
               {phase === "waiting" ? (
                 <button type="button" disabled className="h-11 w-full cursor-not-allowed rounded-lg bg-slate-300 text-sm font-semibold text-white">
                   Đang chờ thợ xác nhận
@@ -440,8 +445,13 @@ export function AssignTechnician({ order }: { order: QueueOrder }) {
                   {phase === "sending" ? "Đang gửi…" : "Gửi đơn cho thợ này"}
                 </button>
               )}
+                            {phase !== "accepted" && (
+                <div className="mt-3">
+                  <EndAssignmentButton orderId={order.id} />
+                </div>
+              )}
               <Link href={BACK} className="mt-3 block text-center text-xs font-semibold text-muted hover:text-ink">
-                Hủy, quay lại danh sách
+                Quay lại danh sách
               </Link>
             </div>
           </section>

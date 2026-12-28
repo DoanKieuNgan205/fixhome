@@ -7,6 +7,7 @@ export const COOKIE = {
   refresh: "refresh_token",
   role: "app_role",
   remember: "remember_session",
+  name: "user_name",
 } as const
 
 export type AppRole = "admin" | "operator"

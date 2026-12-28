@@ -81,6 +81,9 @@ export interface Order {
   techPhone: string | null;
   price: number | null; // final_amount, null = đang cập nhật
   media: OrderMedia[];
+  /** Phiên bản báo giá hiện tại và phiên bản đã được duyệt (từ API chi tiết đơn) */
+  quoteRevision?: number | null;
+  approvedQuoteRevision?: number | null;
 }
 
 /** Giờ hẹn: giờ cụ thể nếu có; đơn làm ngay (NOW) không có giờ hẹn. */

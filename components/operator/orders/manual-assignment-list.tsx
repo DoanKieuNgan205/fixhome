@@ -3,7 +3,7 @@
 
 import { ArrowLeft, RefreshCw } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { listManualAssignment } from "@/lib/operator/order-read";
 import { scheduleLabel } from "@/lib/operator/order-types";
 import { useAsync } from "@/components/operator/shared/use-async";
@@ -22,6 +22,14 @@ export function ManualAssignmentList() {
 
   const { data, error, loading, reload } = useAsync((s) => listManualAssignment({ page, size: SIZE }, s), [page]);
   const rows = data?.items ?? [];
+
+  // Tự làm mới 30 giây một lần để đơn hết hạn biến khỏi danh sách, nhân viên không bấm nhầm
+  useEffect(() => {
+    const t = setInterval(() => {
+      if (!document.hidden && !target) reload();
+    }, 30_000);
+    return () => clearInterval(t);
+  }, [reload, target]);
 
   return (
     <div className="grid content-start gap-4">
@@ -126,6 +134,7 @@ export function ManualAssignmentList() {
         target={target}
         onClose={() => setTarget(null)}
         onSent={(msg) => { setTarget(null); reload(); show(msg); }}
+        onExpired={reload}
       />
       {node}
     </div>

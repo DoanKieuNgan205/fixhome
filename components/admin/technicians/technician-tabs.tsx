@@ -1,6 +1,6 @@
 "use client"
-
-import { useState } from "react"
+import { AuditLog } from "./technician-extra-tabs"
+import { useEffect, useState } from "react"
 import {
   Briefcase, Eye, EyeOff, Info, KeyRound, Lock, LockOpen, LogOut, ShieldCheck,
 } from "lucide-react"
@@ -8,7 +8,7 @@ import {
   genderLabel, verificationLabel, verificationTone, type TechnicianDetail,
 } from "@/lib/admin/technician-detail-utils"
 
-// ---------- tiện ích ----------
+
 export const dmy = (iso: string) => {
   const [y, m, d] = iso.slice(0, 10).split("-")
   return `${d}/${m}/${y}`
@@ -81,11 +81,35 @@ function Empty({ text }: { text: string }) {
   )
 }
 
-// ---------- Tab 1: Thông tin ----------
+function useWardName(code: string | null) {
+  const [ward, setWard] = useState<{ code: string; name: string } | null>(null)
+
+  useEffect(() => {
+    if (!code) return
+    let cancelled = false
+    fetch(`/api/catalog/wards/${encodeURIComponent(code)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        const data = json?.data ?? json
+        const name = data?.full_name ?? data?.fullName ?? data?.name
+        if (!cancelled && typeof name === "string") setWard({ code, name })
+      })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [code])
+
+  return ward && ward.code === code ? ward.name : null
+}
+
 export function InfoTab({ t }: { t: TechnicianDetail }) {
   const [showId, setShowId] = useState(false)
   const dial = (t.phone ?? "").replace(/[^\d+]/g, "")
   const gender = genderLabel(t.gender)
+  const wardName = useWardName(t.wardCode)
+  const fullAddress = wardName && !t.address?.includes(wardName)
+    ? [wardName, t.address].filter(Boolean).join(", ")
+    : t.address
+  
 
   return (
     <div className="space-y-5">
@@ -126,10 +150,7 @@ export function InfoTab({ t }: { t: TechnicianDetail }) {
           </div>
 
           <div className="space-y-3">
-            <Field
-              label="ĐỊA CHỈ HIỆN TẠI"
-              value={t.address ? `${t.address}${t.wardCode ? ` (mã phường ${t.wardCode})` : ""}` : "—"}
-            />
+            <Field label="ĐỊA CHỈ HIỆN TẠI" value={dash(fullAddress)} />
             <Field label="NGƯỜI LIÊN HỆ KHẨN CẤP" value={dash(t.emergencyName)} />
             <Field label="QUAN HỆ" value={dash(t.emergencyRelationship)} />
             <Field label="SĐT LIÊN HỆ KHẨN CẤP" value={dash(t.emergencyPhone)} />
@@ -150,7 +171,7 @@ export function InfoTab({ t }: { t: TechnicianDetail }) {
 
         {/* TODO: chuyên môn, khu vực hoạt động, bán kính, ngày gia nhập chưa có trong API */}
         <p className="mt-4 text-[11px] text-muted">
-          Chuyên môn, khu vực hoạt động và ngày gia nhập sẽ hiển thị khi backend cung cấp dữ liệu.
+          Khu vực hoạt động và ngày gia nhập sẽ hiển thị khi backend cung cấp dữ liệu.
         </p>
       </Card>
 
@@ -179,7 +200,7 @@ export function InfoTab({ t }: { t: TechnicianDetail }) {
   )
 }
 
-// ---------- Các tab chưa có API ----------
+
 export function PendingTab({ title, need }: { title: string; need: string }) {
   return (
     <Card title={title}>
@@ -221,7 +242,7 @@ export function AccountTab({ t, locked, onToggleLock, onResetPassword, onRevokeS
       }
     >
       {sub === "log" ? (
-        <Empty text="Chưa có dữ liệu. Cần API nhật ký hoạt động của tài khoản KTV." />
+        <AuditLog />
       ) : (
         <div className="space-y-4">
           <div className="rounded-lg border border-line p-4">

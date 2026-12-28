@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
-import { Phone } from "lucide-react"
+//import { Phone } from "lucide-react"
 import { EMPTY_DRAFT } from "@/lib/operator/mock-create-order"
 import {
   DraftIncompleteError, buildCreateOrderPayload, type OrderDraft,
@@ -20,8 +20,9 @@ import { StepCustomer } from "./step-customer"
 import { StepSearch } from "./step-search"
 import { StepQuotes, countAnsweredQuotes } from "./step-quotes"
 import { StepDone } from "./step-done"
+import { useCurrentUser } from "@/components/shared/current-user"
 
-function CallTimer() {
+/*function CallTimer() {
   const [sec, setSec] = useState(155) // 02:35 mẫu. TODO: nối thời lượng cuộc gọi thật
   useEffect(() => {
     const id = setInterval(() => setSec((s) => s + 1), 1000)
@@ -32,7 +33,7 @@ function CallTimer() {
       {String(Math.floor(sec / 60)).padStart(2, "0")}:{String(sec % 60).padStart(2, "0")}
     </span>
   )
-}
+}*/
 
 function isValid(step: number, d: OrderDraft) {
   switch (step) {
@@ -56,6 +57,7 @@ function isValid(step: number, d: OrderDraft) {
 
 export function CreateOrderWizard() {
   const router = useRouter()
+  const me = useCurrentUser()
   const [step, setStep] = useState(1)
   const [draft, setDraft] = useState<OrderDraft>(EMPTY_DRAFT)
 
@@ -203,18 +205,13 @@ export function CreateOrderWizard() {
             <span className="rounded-full bg-orange-500 px-3 py-1 text-xs font-bold text-white">Bước {step} / 6</span>
           </div>
         </div>
-        <div className="space-y-1 text-right text-[11px] text-muted">
-          <div className="flex flex-wrap items-center justify-end gap-3">
-            <span className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 font-semibold text-emerald-700">
-              <Phone className="size-3" /> Cuộc gọi: <CallTimer />
-            </span>
-            <span>
-              Mã đơn hàng:{" "}
-              {orderCode ? <b className="text-ink">#{orderCode.replace(/^#/, "")}</b> : <b className="text-muted">Chưa tạo</b>}
-            </span>
+                <div className="space-y-1 text-right text-[11px] text-muted">
+          <div>
+            Mã đơn hàng:{" "}
+            {orderCode ? <b className="text-ink">#{orderCode.replace(/^#/, "")}</b> : <b className="text-muted">Chưa tạo</b>}
           </div>
           {/* TODO: lấy tên nhân viên từ phiên đăng nhập */}
-          <div>Nhân viên tạo đơn hàng: <b className="text-ink">Trần Minh Đức </b></div>
+          <div>Nhân viên tạo đơn hàng: <b className="text-ink">{me?.name ?? "Chưa xác định"}</b></div>
         </div>
       </header>
 

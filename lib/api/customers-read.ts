@@ -24,11 +24,7 @@ export async function getCustomerStats() {
   const count = async (status?: UiStatus) =>
     (await getCustomers({ pageSize: 1, status })).total_items
 
-  const [total, active, locked] = await Promise.allSettled([
-    count(),
-    count("active"),
-    count("locked"),
-  ])
+  const [total, active] = await Promise.allSettled([count(), count("active")])
   const val = (r: PromiseSettledResult<number>) => (r.status === "fulfilled" ? r.value : null)
-  return { total: val(total), active: val(active), locked: val(locked) }
+  return { total: val(total), active: val(active), locked: null }
 }
